@@ -516,6 +516,71 @@
 
 .fc-add { align-self: flex-start; }
 
+/* ---------------- routines ---------------- */
+
+.fc-routines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--fc-line);
+
+  &__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  &__tab {
+    font: inherit;
+    font-size: 0.9rem;
+    padding: 6px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--fc-line);
+    background: transparent;
+    color: var(--fc-dim);
+    cursor: pointer;
+
+    &:hover:not(:disabled) { color: var(--fc-ink); }
+    &:disabled { opacity: 0.4; cursor: default; }
+    &:focus-visible { outline: 2px solid var(--primary, #4c8dff); outline-offset: 2px; }
+
+    &.is-on {
+      color: var(--fc-ink);
+      border-color: var(--primary, #4c8dff);
+      background: color-mix(in srgb, var(--primary, #4c8dff) 14%, transparent);
+      font-weight: 600;
+    }
+
+    &--add { padding: 6px 12px; }
+  }
+
+  &__current,
+  &__new {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 160px;
+    font-weight: 600;
+  }
+
+  &__new .fc-input { flex: 1; min-width: 180px; }
+}
+
+.fc-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--fc-dim);
+  cursor: pointer;
+}
+
 @media (max-width: 560px) {
   .fc-timer { padding: 18px; }
   .fc-timer__row-title { min-width: 100%; }

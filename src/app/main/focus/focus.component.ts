@@ -19,6 +19,7 @@ import {
   uid,
 } from '../../core/services/focus/focus.models';
 import {TaskService} from '../../core/services/taskService';
+import {DialogService} from '../../core/services/dialog.service';
 
 interface Suggestion {
   kind: 'task' | 'category';
@@ -40,6 +41,7 @@ export class FocusComponent {
   readonly sound = inject(FocusSoundService);
   private readonly tasks = inject(TaskService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialogs = inject(DialogService);
 
   readonly title = FOCUS_LABEL;
   readonly snoozeOptions = SNOOZE_MINUTES;
@@ -59,6 +61,10 @@ export class FocusComponent {
   readonly editorOpen = signal(true);
 
   readonly run = this.engine.run;
+  readonly library = this.engine.library;
+  /** «new routine» form: null = closed */
+  readonly newRoutineName = signal<string | null>(null);
+  readonly copyCurrent = signal(true);
 
   readonly progress = computed(() => {
     const r = this.run();
@@ -167,6 +173,34 @@ export class FocusComponent {
 
   setSetting<K extends 'dayStart' | 'warnSeconds' | 'volume'>(key: K, value: FocusRoutine[K]) {
     this.commit(r => r[key] = value);
+  }
+
+  // ---------- routines ----------
+
+  openNewRoutine() {
+    this.newRoutineName.set('');
+    this.copyCurrent.set(true);
+    this.editorOpen.set(true);
+  }
+
+  createRoutine() {
+    const name = this.newRoutineName();
+    if (name === null) return;
+    this.engine.addRoutine(name, this.copyCurrent());
+    this.newRoutineName.set(null);
+  }
+
+  renameRoutine(name: string) {
+    this.engine.renameRoutine(this.engine.routine().id, name);
+  }
+
+  deleteRoutine() {
+    const r = this.engine.routine();
+    this.dialogs.openSimpleConfirmationDialog(`Видалити розклад «${r.name}»?`).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(ok => {
+      if (ok) this.engine.deleteRoutine(r.id);
+    });
   }
 
   setMode(mode: FocusMode) {

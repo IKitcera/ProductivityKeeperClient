@@ -79,6 +79,9 @@ export interface FocusRun {
   waitingUntil: number | null;
   /** local yyyy-mm-dd the run was started */
   day: string;
+  /** which saved routine this run follows */
+  routineId?: string;
+  routineName?: string;
   /** nothing left: every quota met (flexible) or the day's schedule ended (fixed) */
   finished: boolean;
   updatedAt: number;
@@ -143,6 +146,45 @@ export const DEFAULT_ROUTINE: FocusRoutine = {
   warnSeconds: 60,
   volume: 0.6,
 };
+
+/** a saved routine the user can pick before starting the day */
+export interface NamedRoutine extends FocusRoutine {
+  id: string;
+  name: string;
+}
+
+/**
+ * Everything the routine editor stores (synced as one blob): several routines,
+ * e.g. «Будній», «Вихідний», «День з мітингами», and the one picked to run.
+ */
+export interface FocusLibrary {
+  routines: NamedRoutine[];
+  activeId: string;
+}
+
+export function defaultLibrary(): FocusLibrary {
+  return {routines: [{id: 'main', name: 'Основний', ...structuredClone(DEFAULT_ROUTINE)}], activeId: 'main'};
+}
+
+/**
+ * Accepts what may be stored: a library, or a single routine from before routines
+ * could be named (it becomes «Основний»). Anything else -> null.
+ */
+export function toLibrary(raw: unknown): FocusLibrary | null {
+  const v = raw as Partial<FocusLibrary & FocusRoutine> | null;
+  if (v && Array.isArray(v.routines) && v.routines.length) {
+    const routines = v.routines
+      .filter(r => r && Array.isArray(r.blocks))
+      .map((r, i) => ({...DEFAULT_ROUTINE, ...r, id: r.id || uid(), name: r.name || `Розклад ${i + 1}`}));
+    if (!routines.length) return null;
+    const activeId = routines.some(r => r.id === v.activeId) ? v.activeId! : routines[0].id;
+    return {routines, activeId};
+  }
+  if (v && Array.isArray(v.blocks)) {
+    return {routines: [{...DEFAULT_ROUTINE, ...(v as FocusRoutine), id: 'main', name: 'Основний'}], activeId: 'main'};
+  }
+  return null;
+}
 
 export const SNOOZE_MINUTES = [1, 5, 30, 60];
 

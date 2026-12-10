@@ -3,7 +3,10 @@ import {clearInterval, setInterval} from 'worker-timers';
 import {FocusSoundService} from './focus-sound.service';
 import {FocusSyncService, read, write} from './focus-sync.service';
 import {
-  DEFAULT_ROUTINE,
+  defaultLibrary,
+  FocusLibrary,
+  NamedRoutine,
+  toLibrary,
   FOCUS_KEYS,
   FocusBlock,
   FocusEvent,
@@ -44,7 +47,18 @@ export class FocusEngineService implements OnDestroy {
   private readonly webview = (window as any).chrome?.webview as DesktopBridge | undefined;
   readonly device = this.webview ? 'windows' : 'web';
 
-  readonly routine = signal<FocusRoutine>(this.loadRoutine());
+  /** all saved routines and the picked one */
+  readonly library = signal<FocusLibrary>(this.loadLibrary());
+  /** the routine the timer follows */
+  readonly routine = computed<NamedRoutine>(() => {
+    const lib = this.library();
+    return lib.routines.find(r => r.id === lib.activeId) ?? lib.routines[0];
+  });
+  /** a different routine can be picked only while no day is running */
+  readonly canSwitchRoutine = computed(() => {
+    const r = this.run();
+    return !r || r.finished;
+  });
   readonly run = signal<FocusRun | null>(loadRun());
   /** ticks every second; everything time-based derives from it */
   readonly now = signal(Date.now());
@@ -168,7 +182,10 @@ export class FocusEngineService implements OnDestroy {
     this.askNotificationPermission();
     this.sound.unlock();
     const now = Date.now();
-    const base: Partial<FocusRun> = {runId: uid(), seq: 0, day: localDay(), shiftSeconds: 0, inserted: null};
+    const base: Partial<FocusRun> = {
+      runId: uid(), seq: 0, day: localDay(), shiftSeconds: 0, inserted: null,
+      routineId: this.routine().id, routineName: this.routine().name,
+    };
     const first = this.routine().mode === 'fixed'
       ? this.fixedAt(now, 0, base as FocusRun)
       : this.enterFlexible(this.firstFlexibleIndex(), now, true, base as FocusRun);
@@ -274,15 +291,60 @@ export class FocusEngineService implements OnDestroy {
     this.setRun(null);
   }
 
+  /** saves edits to the picked routine (its id and name stay) */
   setRoutine(routine: FocusRoutine): void {
-    this.routine.set(routine);
-    this.sound.volume = routine.volume;
+    const active = this.routine();
+    this.setLibrary({
+      ...this.library(),
+      routines: this.library().routines.map(r => r.id === active.id ? {...routine, id: active.id, name: active.name} : r),
+    });
+  }
+
+  selectRoutine(id: string): void {
+    if (!this.canSwitchRoutine() || !this.library().routines.some(r => r.id === id)) return;
+    this.setLibrary({...this.library(), activeId: id});
+  }
+
+  /** a new routine, empty or a copy of the picked one; becomes the picked one */
+  addRoutine(name: string, copyCurrent: boolean): void {
+    if (!this.canSwitchRoutine()) return;
+    const base: FocusRoutine = copyCurrent
+      ? structuredClone(this.routine())
+      : {...structuredClone(this.routine()), blocks: [], quotas: {}};
+    const created: NamedRoutine = {
+      ...base,
+      // fresh block ids, so a run of one routine never matches blocks of another
+      blocks: base.blocks.map(b => ({...b, id: uid()})),
+      id: uid(),
+      name: name.trim() || 'Новий розклад',
+    };
+    this.setLibrary({routines: [...this.library().routines, created], activeId: created.id});
+  }
+
+  renameRoutine(id: string, name: string): void {
+    const clean = name.trim();
+    if (!clean) return;
+    this.setLibrary({...this.library(), routines: this.library().routines.map(r => r.id === id ? {...r, name: clean} : r)});
+  }
+
+  /** the last routine can't be deleted; neither can the one a running day follows */
+  deleteRoutine(id: string): void {
+    const lib = this.library();
+    const run = this.run();
+    if (lib.routines.length < 2 || (run && !run.finished && this.routine().id === id)) return;
+    const routines = lib.routines.filter(r => r.id !== id);
+    this.setLibrary({routines, activeId: lib.activeId === id ? routines[0].id : lib.activeId});
+  }
+
+  private setLibrary(library: FocusLibrary): void {
+    this.library.set(library);
+    this.sound.volume = this.routine().volume;
     const updatedAt = Date.now();
-    write(FOCUS_KEYS.routine, routine);
+    write(FOCUS_KEYS.routine, library);
     write(FOCUS_KEYS.routineUpdatedAt, updatedAt);
     clearTimeout(this.routinePushTimer);
     this.routinePushTimer = setTimeout(() => {
-      this.sync.saveRoutine(JSON.stringify(routine), updatedAt).subscribe(s => this.adoptRemote(s));
+      this.sync.saveRoutine(JSON.stringify(library), updatedAt).subscribe(s => this.adoptRemote(s));
     }, 800);
   }
 
@@ -650,12 +712,11 @@ export class FocusEngineService implements OnDestroy {
     const localRoutineAt = read<number>(FOCUS_KEYS.routineUpdatedAt, 0);
     const remoteRoutineAt = Date.parse(s.routine?.updatedAt ?? '') || 0;
     if (remoteRoutineAt > localRoutineAt + 500) {
-      const routine = parse<FocusRoutine>(s.routine.json);
-      if (routine?.blocks) {
-        const merged = {...DEFAULT_ROUTINE, ...routine};
-        this.routine.set(merged);
-        this.sound.volume = merged.volume;
-        write(FOCUS_KEYS.routine, merged);
+      const library = toLibrary(parse<unknown>(s.routine.json));
+      if (library) {
+        this.library.set(library);
+        this.sound.volume = this.routine().volume;
+        write(FOCUS_KEYS.routine, library);
         write(FOCUS_KEYS.routineUpdatedAt, remoteRoutineAt);
       }
     }
@@ -672,9 +733,9 @@ export class FocusEngineService implements OnDestroy {
     }
   }
 
-  private loadRoutine(): FocusRoutine {
-    const stored = read<FocusRoutine | null>(FOCUS_KEYS.routine, null);
-    return stored?.blocks ? {...DEFAULT_ROUTINE, ...stored} : structuredClone(DEFAULT_ROUTINE);
+  /** the stored library; a single routine saved before routines had names is wrapped as «Основний» */
+  private loadLibrary(): FocusLibrary {
+    return toLibrary(read<unknown>(FOCUS_KEYS.routine, null)) ?? defaultLibrary();
   }
 }
 

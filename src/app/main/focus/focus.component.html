@@ -25,6 +25,8 @@
       <div class="fc-timer__meta">
         @if (statusText()) {
           <span class="fc-timer__status">{{ statusText() }}</span>
+        } @else if (library().routines.length > 1 && r.routineName) {
+          <span class="fc-timer__status">{{ r.routineName }}</span>
         }
         @if (engine.nextLabel(); as next) {
           <span class="fc-timer__next">далі: {{ next }}</span>
@@ -83,6 +85,14 @@
       }
     } @else {
       <div class="fc-timer__label">Розпорядок на сьогодні</div>
+      @if (library().routines.length > 1) {
+        <div class="fc-chips" role="radiogroup" aria-label="Розклад">
+          @for (rt of library().routines; track rt.id) {
+            <button type="button" class="fc-chip" role="radio" [attr.aria-checked]="rt.id === library().activeId"
+                    [class.is-on]="rt.id === library().activeId" (click)="engine.selectRoutine(rt.id)">{{ rt.name }}</button>
+          }
+        </div>
+      }
       <div class="fc-timer__clock fc-timer__clock--idle">{{ formatDuration(cycleSeconds()) }}</div>
       <div class="fc-timer__meta"><span class="fc-timer__status">один цикл з {{ draft().blocks.length }} блоків</span></div>
       <div class="fc-timer__actions">
@@ -129,6 +139,43 @@
     </button>
 
     @if (editorOpen()) {
+      <div class="fc-routines">
+        <div class="fc-routines__tabs" role="tablist" aria-label="Розклади">
+          @for (rt of library().routines; track rt.id) {
+            <button type="button" role="tab" class="fc-routines__tab" [attr.aria-selected]="rt.id === library().activeId"
+                    [class.is-on]="rt.id === library().activeId" [disabled]="!engine.canSwitchRoutine() && rt.id !== library().activeId"
+                    (click)="engine.selectRoutine(rt.id)">{{ rt.name }}</button>
+          }
+          <button type="button" class="fc-routines__tab fc-routines__tab--add" [disabled]="!engine.canSwitchRoutine()"
+                  (click)="openNewRoutine()" aria-label="Новий розклад">＋</button>
+        </div>
+        @if (!engine.canSwitchRoutine()) {
+          <p class="fc-hint">Поки йде день, розклад не змінити — спершу «Стоп».</p>
+        }
+
+        @if (newRoutineName() !== null) {
+          <div class="fc-routines__new">
+            <input class="fc-input" [ngModel]="newRoutineName()" (ngModelChange)="newRoutineName.set($event)"
+                   (keydown.enter)="createRoutine()" placeholder="Назва (будній, вихідний…)" aria-label="Назва нового розкладу">
+            <label class="fc-check">
+              <input type="checkbox" [ngModel]="copyCurrent()" (ngModelChange)="copyCurrent.set($event)">
+              копія «{{ engine.routine().name }}»
+            </label>
+            <button type="button" class="fc-btn fc-btn--primary" (click)="createRoutine()">Створити</button>
+            <button type="button" class="fc-btn fc-btn--ghost" (click)="newRoutineName.set(null)">Скасувати</button>
+          </div>
+        } @else {
+          <div class="fc-routines__current">
+            <input class="fc-input fc-routines__name" [ngModel]="engine.routine().name"
+                   (change)="renameRoutine($any($event.target).value)" aria-label="Назва розкладу">
+            @if (library().routines.length > 1) {
+              <button type="button" class="fc-btn fc-btn--ghost" (click)="deleteRoutine()"
+                      [disabled]="!engine.canSwitchRoutine()">Видалити</button>
+            }
+          </div>
+        }
+      </div>
+
       <div class="fc-seg" role="radiogroup" aria-label="Режим">
         <button type="button" role="radio" [attr.aria-checked]="draft().mode === 'flexible'"
                 [class.is-on]="draft().mode === 'flexible'" (click)="setMode('flexible')">Гнучкий графік</button>
