@@ -36,13 +36,18 @@ import {DiaryPreviewItem} from "../../../core/models/diary-preview-item";
     MatMenu,
     MatMenuItem,
   ],
-  providers: [Store],
   templateUrl: './diary.component.html',
   styleUrl: './diary.component.scss'
 })
 export class DiaryComponent implements OnDestroy {
   private diaryViewConfigSignal = this.store.selectSignal(selectDiaryViewConfig);
-  public diaryViewConfig = computed(() => this.diaryViewConfigSignal() || gradients[5]);
+  /** always resolve to the exact object from `gradients` so mat-button-toggle-group
+      (which matches its value by reference) can highlight the active swatch even
+      after the store is rehydrated from localStorage into a fresh object */
+  public diaryViewConfig = computed(() => {
+    const stored = this.diaryViewConfigSignal();
+    return gradients.find(g => g.name === stored?.name) ?? gradients[5];
+  });
 
   private listReloadingSubject$ = new BehaviorSubject<void>(null);
   public items = toSignal<DiaryPreviewItem[]>(this.listReloadingSubject$.pipe(
@@ -67,8 +72,9 @@ export class DiaryComponent implements OnDestroy {
 
   protected viewDiaryRecord(item: DiaryPreviewItem) {
     this.dialog.open<ViewDiaryRecordDialogComponent, number>(ViewDiaryRecordDialogComponent, {
-      minWidth: '80%',
-      maxHeight: '70%',
+      panelClass: 'diary-dialog',
+      width: 'min(680px, 92vw)',
+      maxHeight: '80vh',
       data: item.id,
     }).afterClosed().pipe(
       take(1)
@@ -77,9 +83,10 @@ export class DiaryComponent implements OnDestroy {
 
   protected editDiaryRecord(item?: DiaryPreviewItem) {
     this.dialog.open<WriteDiaryRecordDialogComponent, number>(WriteDiaryRecordDialogComponent, {
-      minWidth: '80%',
-      maxHeight: '70%',
-      data: item.id,
+      panelClass: 'diary-dialog',
+      width: 'min(680px, 92vw)',
+      maxHeight: '85vh',
+      data: item?.id,
     }).afterClosed().pipe(
       take(1),
       filter(x => !!x),
@@ -88,7 +95,7 @@ export class DiaryComponent implements OnDestroy {
         : this.diaryService.create(diaryRecord)
       ),
       tap(_ => {
-        this.toastr.success(`Diary record was ${item ? 'updated' : 'deleted'} successfully`);
+        this.toastr.success(`Diary record was ${item ? 'updated' : 'created'} successfully`);
         this.listReloadingSubject$.next();
       })
     ).subscribe();
@@ -115,10 +122,10 @@ export class DiaryComponent implements OnDestroy {
 
 export interface DiaryViewConfig {
   name: string;
+  /** feeds only the mood swatch's own preview now — the page stays on the app's dark surface */
   backgroundImage: string;
-  textColor?: string;
-  mutedTextColor?: string;
-  maxMutedTextColor?: string;
+  /** the one colour from that mood that's allowed onto the page itself (header glow, avatar ring) */
+  accentColor: string;
 }
 
 export interface DiaryRecord {

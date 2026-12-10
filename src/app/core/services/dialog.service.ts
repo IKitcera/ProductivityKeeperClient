@@ -18,7 +18,7 @@ export class DialogService {
     return this.openDialog(SingleInputDialogComponent,
       {
         data: {label, text},
-        width: '60%'
+        width: 'min(420px, 90vw)'
       });
   }
 

@@ -9,6 +9,8 @@ import {filter} from "rxjs/operators";
 import {ChartHubService} from "../../core/services/hubs/chart-hub.service";
 import {untilDestroyed} from "../../core/services/until-destroyed";
 import {SignalRService} from "../../core/services/hubs/signalr.service";
+import {ForestPlant, ForestSpecies} from "../../common-components/forest/forest.component";
+import {TaskItem} from "../../core/models/task.model";
 
 @Component({
     selector: 'app-statistics',
@@ -29,6 +31,17 @@ export class StatisticsComponent implements OnDestroy, AfterViewInit {
     this.activeCategory = category;
     this.populateDonutChart();
   }
+
+  /** every repeatable task across the unit — one growing tree each */
+  @Input() set repeatTasks(list: TaskItem[] | null) {
+    this.forestPlants = this.buildForest(list || []);
+  }
+
+  /** completed one-time tasks don't grow a tree, but they light a celebration mote */
+  @Input() set doneRegularCount(count: number | null) {
+    this.taskGlowCount = count || 0;
+  }
+  taskGlowCount = 0;
 
   private activeCategory: Category;
   public statisticSource$ = this.analytic.getStatistics();
@@ -67,6 +80,8 @@ export class StatisticsComponent implements OnDestroy, AfterViewInit {
 
   legend = true;
   legendPosition = LegendPosition.Below;
+
+  forestPlants: ForestPlant[] = [];
 
   SelectedChart = SelectedChart;
   selectedChart = SelectedChart.Gauge;
@@ -124,6 +139,76 @@ export class StatisticsComponent implements OnDestroy, AfterViewInit {
 
   ngOnDestroy() {
     this.chartHub.stop();
+  }
+
+  /**
+   * Deleting a task only archives a status stub server-side (no text, no repeat
+   * progress survives) — so once a repeatable task's tree is gone from the API
+   * response there's no way to recover it. We keep our own snapshot of every
+   * repeatable task's last-known growth in localStorage so its tree stays in the
+   * forest (marked "· archived") instead of vanishing the moment the task is deleted.
+   * Entries untouched for 60+ days are pruned so the forest doesn't grow forever.
+   */
+  private readonly forestSnapshotKey = 'pk.forest.tasks.snapshot.v1';
+  private static readonly FOREST_MAX_AGE_MS = 60 * 24 * 60 * 60 * 1000;
+  private static readonly FOREST_MAX_TREES = 24;
+
+  private buildForest(tasks: TaskItem[]): ForestPlant[] {
+    const species: ForestSpecies[] = ['round', 'bush', 'pine', 'birch'];
+    const now = Date.now();
+    const snapshot = this.readForestSnapshot();
+
+    const liveIds = new Set<string>();
+    for (const t of tasks) {
+      if (!t || !t.isRepeatable) continue;
+      const id = 'rt:' + t.id;
+      liveIds.add(id);
+      const done = Math.max(0, t.goalRepeatCount || 0);
+      const target = t.timesToRepeat && t.timesToRepeat > 0 ? t.timesToRepeat : done + 4;
+      const ratio = Math.min(1, done / target);
+      snapshot[id] = {
+        label: t.text + (t.timesToRepeat > 0 ? ` — ${done}/${t.timesToRepeat}` : ` — ${done}`),
+        dormant: done === 0 && !t.isChecked,
+        growth: Math.min(1, 0.14 + ratio * 0.7 + (t.isChecked ? 0.16 : 0)),
+        ts: now,
+      };
+    }
+
+    for (const id of Object.keys(snapshot)) {
+      if (!liveIds.has(id) && now - snapshot[id].ts > StatisticsComponent.FOREST_MAX_AGE_MS) {
+        delete snapshot[id];
+      }
+    }
+    this.writeForestSnapshot(snapshot);
+
+    return Object.keys(snapshot)
+      .sort((a, b) => snapshot[b].ts - snapshot[a].ts)
+      .slice(0, StatisticsComponent.FOREST_MAX_TREES)
+      .map((id, i) => ({
+        id,
+        label: snapshot[id].label + (liveIds.has(id) ? '' : ' · archived'),
+        species: species[i % species.length],
+        dormant: snapshot[id].dormant,
+        growth: snapshot[id].growth,
+      }));
+  }
+
+  private readForestSnapshot(): Record<string, {label: string; dormant: boolean; growth: number; ts: number}> {
+    try {
+      const raw = localStorage.getItem(this.forestSnapshotKey);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private writeForestSnapshot(snapshot: Record<string, unknown>): void {
+    try {
+      localStorage.setItem(this.forestSnapshotKey, JSON.stringify(snapshot));
+    } catch {
+      /* private mode / quota — ignore */
+    }
   }
 
   getGaugeText(): string {

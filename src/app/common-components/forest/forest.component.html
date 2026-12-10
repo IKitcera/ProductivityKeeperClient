@@ -1,0 +1,182 @@
+<div
+  class="forest"
+  [class.forest--celebrate]="celebrating"
+  [class.forest--recede]="receding"
+  [style]="hostVars"
+  [style.height.px]="height"
+>
+  <svg class="forest__scene" viewBox="0 0 800 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="frSky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="220">
+        <stop offset="0" stop-color="var(--fr-sky-a)" />
+        <stop offset="1" stop-color="var(--fr-sky-b)" />
+      </linearGradient>
+    </defs>
+
+    <rect x="-300" y="-500" width="1400" height="1000" fill="url(#frSky)" />
+
+    <path
+      class="forest__ridge forest__ridge--back"
+      d="M-200 150 C 120 118 220 132 340 120 C 470 107 560 138 680 122 C 800 112 950 122 1000 116 L1000 340 L-200 340 Z"
+    />
+    <path
+      class="forest__ridge forest__ridge--front"
+      d="M-200 172 C 140 150 200 166 320 156 C 460 144 540 172 660 158 C 800 148 950 160 1000 156 L1000 340 L-200 340 Z"
+    />
+
+    <path
+      class="forest__ground"
+      d="M-200 190 C 200 182 320 196 480 188 C 640 181 820 192 1000 187 L1000 340 L-200 340 Z"
+    />
+    <path
+      class="forest__ground-edge"
+      d="M-200 190 C 200 182 320 196 480 188 C 640 181 820 192 1000 187"
+      fill="none"
+    />
+
+    @for (t of trees; track t.id) {
+      <g
+        class="forest__tree"
+        [class.is-back]="t.back"
+        [attr.transform]="'translate(' + t.x + ',' + GROUND_Y + ') scale(' + t.scale * t.sizeMul + ')'"
+        role="button"
+        tabindex="0"
+        [attr.aria-label]="t.label"
+        (click)="onTree(t.id)"
+        (keydown.enter)="onTree(t.id)"
+      >
+        <title>{{ t.label }}</title>
+        <g class="forest__enter" [style]="growVar(t)">
+         <g
+           class="forest__pulse"
+           [class.forest__pulse--on]="grew.has(t.id)"
+           [class.forest__pulse--shrink]="shrank.has(t.id)"
+         >
+          @if (t.dormant) {
+            <ellipse class="forest__mound" cx="0" cy="0" rx="11" ry="4" />
+            <path class="forest__sprout" d="M0 0 C -2 -9 -9 -11 -11 -16 M0 0 C 2 -9 9 -11 11 -16" fill="none" />
+          } @else {
+            <g class="forest__grow">
+              <ellipse class="forest__shadow" cx="0" cy="3" rx="18" ry="4" />
+
+              @switch (t.species) {
+                @case ('pine') {
+                  <rect class="forest__trunk" x="-3" y="-18" width="6" height="18" rx="2" />
+                  <g class="forest__canopy">
+                    <path d="M0 -52 L26 -12 L-26 -12 Z" />
+                    <path d="M0 -70 L20 -34 L-20 -34 Z" />
+                    <path d="M0 -90 L14 -58 L-14 -58 Z" />
+                  </g>
+                }
+                @case ('round') {
+                  <rect class="forest__trunk" x="-4" y="-20" width="8" height="20" rx="2" />
+                  <g class="forest__canopy">
+                    <circle cx="0" cy="-34" r="17" />
+                    <circle cx="-15" cy="-42" r="16" />
+                    <circle cx="15" cy="-44" r="15" />
+                    <circle cx="0" cy="-56" r="21" />
+                  </g>
+                }
+                @case ('birch') {
+                  <rect class="forest__trunk forest__trunk--light" x="-2" y="-30" width="4" height="30" rx="1" />
+                  <g class="forest__canopy">
+                    <ellipse cx="-8" cy="-44" rx="10" ry="15" />
+                    <ellipse cx="9" cy="-46" rx="9" ry="14" />
+                    <ellipse cx="0" cy="-58" rx="13" ry="22" />
+                  </g>
+                }
+                @default {
+                  <g class="forest__canopy">
+                    <circle cx="-8" cy="-10" r="13" />
+                    <circle cx="9" cy="-9" r="12" />
+                    <circle cx="0" cy="-16" r="14" />
+                  </g>
+                }
+              }
+            </g>
+          }
+         </g>
+        </g>
+      </g>
+    }
+
+    @for (s of structuresVm; track s.kind) {
+      <g class="forest__infra-anchor" [attr.transform]="'translate(' + s.x + ',' + GROUND_Y + ')'">
+        <title>{{ s.label }}</title>
+        <g class="forest__infra" [class.forest__infra--built]="justBuilt.has(s.kind)">
+        <ellipse class="forest__shadow" cx="0" cy="2" rx="10" ry="2.6" />
+        @switch (s.kind) {
+          @case ('campfire') {
+            <path class="forest__infra-frame" d="M-6 0 L6 0 M-5 -1 L4 -7 M5 -1 L-4 -7" fill="none" />
+            <ellipse class="forest__infra-glow" cx="0" cy="-9" rx="3" ry="5" />
+          }
+          @case ('tent') {
+            <path class="forest__infra-fill" d="M-8 0 L0 -16 L8 0 Z" />
+            <path class="forest__infra-frame" d="M0 -16 L0 0 M-4 0 L-1.5 -8 M4 0 L1.5 -8" fill="none" />
+          }
+          @case ('cabin') {
+            <rect class="forest__infra-fill" x="-9" y="-11" width="18" height="11" />
+            <path class="forest__infra-frame" d="M-11 -11 L0 -20 L11 -11 Z" />
+            <rect class="forest__infra-frame" x="-2.5" y="-7" width="5" height="7" />
+          }
+          @case ('well') {
+            <path class="forest__infra-frame" d="M-7 -8 L0 -14 L7 -8" fill="none" />
+            <rect class="forest__infra-fill" x="-7" y="-8" width="14" height="7" />
+            <ellipse class="forest__infra-glow" cx="0" cy="-1" rx="7" ry="2.4" />
+          }
+          @case ('fence') {
+            <path
+              class="forest__infra-frame"
+              d="M-11 0 L-11 -9 M-4 0 L-4 -10 M4 0 L4 -9 M11 0 L11 -10 M-12 -7 L12 -7 M-12 -4 L12 -4"
+              fill="none"
+            />
+          }
+          @case ('banner') {
+            <path class="forest__infra-frame" d="M0 0 L0 -22" fill="none" />
+            <path class="forest__infra-glow" d="M0 -22 L11 -18 L0 -14 Z" />
+          }
+          @case ('beacon') {
+            <path class="forest__infra-frame" d="M0 0 L0 -17" fill="none" />
+            <circle class="forest__infra-glow" cx="0" cy="-19" r="3.6" />
+          }
+          @case ('pad') {
+            <path class="forest__infra-fill" d="M-10 0 L-5 -4.5 L5 -4.5 L10 0 L5 3.5 L-5 3.5 Z" />
+          }
+          @case ('tower') {
+            <path class="forest__infra-frame" d="M-4 0 L0 -22 L4 0 M-2.4 -7 L2.4 -7 M-3.2 -14 L3.2 -14" fill="none" />
+            <circle class="forest__infra-glow" cx="0" cy="-22" r="2.2" />
+          }
+          @case ('dome') {
+            <path class="forest__infra-fill" d="M-10 0 A10 10 0 0 1 10 0 Z" />
+            <circle class="forest__infra-glow" cx="0" cy="-6" r="1.6" />
+          }
+          @case ('array') {
+            <rect
+              class="forest__infra-fill"
+              x="-9"
+              y="-15"
+              width="18"
+              height="9"
+              [attr.transform]="'rotate(-14)'"
+            />
+            <path class="forest__infra-frame" d="M0 0 L0 -6" fill="none" />
+          }
+          @case ('spire') {
+            <path class="forest__infra-fill" d="M-3 0 L0 -26 L3 0 Z" />
+            <circle class="forest__infra-glow" cx="0" cy="-26" r="2.2" />
+          }
+        }
+        </g>
+      </g>
+    }
+  </svg>
+
+  <canvas #fx class="forest__fx" aria-hidden="true"></canvas>
+  <div class="forest__haze" aria-hidden="true"></div>
+  <div class="forest__bloom" aria-hidden="true"></div>
+  <div class="forest__dim" aria-hidden="true"></div>
+
+  @if (caption) {
+    <span class="forest__caption">{{ caption }}</span>
+  }
+</div>

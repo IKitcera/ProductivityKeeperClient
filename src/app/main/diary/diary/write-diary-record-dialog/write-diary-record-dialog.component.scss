@@ -1,147 +1,166 @@
-/*
- * Style the Angular Material dialog container for this component.
- * Use ::ng-deep to ensure the style applies to the overlay container.
- */
-::ng-deep .mat-dialog-container {
-  border-radius: 1.1rem !important;
-  background: #fff;
-  box-shadow: 0 4px 32px 0 rgba(31,41,55,0.13);
-  padding: 2.25rem 1.75rem !important;
-  font-size: 1.09rem;
-  border: 1px solid #e5e7eb;
+/* the dialog surface — a clean themed card; the diary mood gradient stays on
+   the list page, the editor itself is a neutral, comfortable writing surface */
+::ng-deep .diary-dialog .mat-mdc-dialog-surface {
+  background: var(--mat-dialog-container-background);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 32px 64px -32px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
 }
+::ng-deep .diary-dialog .mat-mdc-dialog-container { --mdc-dialog-container-color: transparent; }
 
-@media (prefers-color-scheme: dark) {
-  ::ng-deep .mat-dialog-container {
-    background: #23272f !important;
-    color: #f3f4f6 !important;
-    border: 1px solid #374151;
-    box-shadow: 0 4px 32px 0 rgba(0,0,0,0.28);
-  }
+:host {
+  display: block;
+
+  /* Material's outline focus colour comes from its own purple primary
+     palette, not the app's blue --primary — repoint it so the Title field
+     matches the rest of the app instead of clashing. */
+  --mdc-outlined-text-field-focus-outline-color: var(--primary);
+  --mdc-outlined-text-field-focus-label-text-color: var(--primary);
+  --mdc-outlined-text-field-caret-color: var(--primary);
+  --mat-form-field-outlined-focus-outline-color: var(--primary);
+  --mat-form-field-outlined-focus-label-text-color: var(--primary);
+  --mat-form-field-outlined-caret-color: var(--primary);
 }
 
 .container {
-  ::ng-deep .mat-dialog-container {
-    border-radius: 1.25rem !important;
-    box-shadow: 0 8px 32px 0 rgba(31, 41, 55, 0.25), 0 1.5px 6px 0 rgba(0,0,0,0.10);
-    padding: 2.5rem 2rem !important;
-    font-size: 1.08rem;
-    backdrop-filter: blur(8px);
-    z-index: 0;
-  }
-
-  /* Quill toolbar */
-  ::ng-deep .quill-custom .ql-toolbar {
-    border-radius: 0.75rem 0.75rem 0 0;
-    border: 1px solid var(--maxMutedTextColor);
-    box-shadow: 0 2px 8px 0 rgba(31,41,55,0.06);
-    padding: 0.4rem 0.9rem;
-    color: var(--mutedTextColor);
-    backdrop-filter: brightness(0.1) opacity(0.1) !important;
-    z-index: 0;
-  }
-
-  ::ng-deep .ql-fill {
-    color: var(--mutedTextColor);
-    fill: var(--mutedTextColor);
-  }
-  ::ng-deep .dark-theme .ql-toolbar {
-    background: #262a32;
-    border: 1px solid #374151;
-    border-bottom: none;
-    color: #f3f4f6;
-    backdrop-filter: opacity(0.1) !important;
-
-    button {
-      color: var(--mutedTextColor) !important;
-    }
-  }
-  /* Quill container */
-  ::ng-deep .quill-custom .ql-container {
-    border-radius: 0 0 0.75rem 0.75rem;
-    background: transparent !important;
-    border: 1px solid var(--maxMutedTextColor);
-    border-top: none;
-  }
-  ::ng-deep .dark-theme .quill-custom .ql-container {
-    background: transparent;
-    border: 1px solid #374151;
-    border-top: none;
-  }
-  /* Quill editor */
-  ::ng-deep .quill-custom .ql-editor {
-    padding: 1.15rem 1rem;
-    min-height: 150px;
-    font-size: 1.12rem;
-    background: transparent;
-    border-radius: 0 0 0.75rem 0.75rem;
-    color: var(--textColor);
-  }
-  ::ng-deep .dark-theme .quill-custom .ql-editor {
-    color: #f3f4f6;
-  }
-  /* Toolbar buttons and pickers */
-  ::ng-deep .quill-custom .ql-toolbar button,
-  ::ng-deep .quill-custom .ql-toolbar .ql-picker-label,
-  ::ng-deep .quill-custom .ql-toolbar .ql-stroke,
-  ::ng-deep .quill-custom .ql-toolbar .ql-fill,
-  ::ng-deep .quill-custom .ql-toolbar .ql-picker,
-  ::ng-deep .quill-custom .ql-toolbar .ql-picker-item,
-  ::ng-deep .quill-custom .ql-toolbar .ql-picker-label svg,
-  ::ng-deep .quill-custom .ql-toolbar .ql-picker-options svg {
-    color: var(--mutedTextColor) !important;
-    fill: var(--mutedTextColor) !important;
-    stroke: var(--maxMutedTextColor) !important;
-  }
-  ::ng-deep .quill-custom .ql-toolbar button:hover,
-  ::ng-deep .quill-custom .ql-toolbar button.ql-active,
-  ::ng-deep .quill-custom .ql-toolbar .ql-picker-label:hover,
-  ::ng-deep .quill-custom .ql-toolbar .ql-picker-label.ql-active {
-    background: transparent;
-    border-radius: 8px !important;
-    box-shadow: 0 2px 8px 0 rgba(31,41,55,0.13);
-    color: #1f2937;
-    border: 1px solid var(--maxMutedTextColor);
-    backdrop-filter: brightness(0.1);
-  }
-  ::ng-deep .dark-theme .quill-custom .ql-toolbar button:hover,
-  ::ng-deep .dark-theme .quill-custom .ql-toolbar button.ql-active,
-  ::ng-deep .dark-theme .quill-custom .ql-toolbar .ql-picker-label:hover,
-  ::ng-deep .dark-theme .quill-custom .ql-toolbar .ql-picker-label.ql-active {
-    background: #30343c !important;
-    color: #fff !important;
-    box-shadow: 0 2px 8px 0 rgba(0,0,0,0.18);
-  }
-  /* Picker dropdowns */
-  ::ng-deep .quill-custom .ql-toolbar .ql-picker-options {
-    border-radius: 0.6rem;
-    margin-top: 0.18rem;
-    box-shadow: 0 4px 16px 0 rgba(31,41,55,0.10);
-    background: var(--backgroundImage) !important;
-    z-index: 1000;
-  }
-  ::ng-deep .quill-custom .ql-toolbar .ql-picker-option {
-    background: var(--backgroundImage) !important;
-    color: var(--mutedTextColor) !important;
-    border-radius: 8px !important;
-    transition: background 0.16s, color 0.16s;
-    z-index: 1000;
-
-    &:hover {
-      background: transparent;
-      filter: brightness(0.7) opacity(0.9) contrast(1.1) !important;
-    }
-  }
-  ::ng-deep .quill-custom .ql-toolbar .ql-picker-option:hover,
-  ::ng-deep .quill-custom .ql-toolbar .ql-picker-option.ql-selected {
-    background: rgba(255,255,255,0.7) !important;
-    color: var(--maxMutedTextColor) !important;
-
-  }
-  ::ng-deep .dark-theme .quill-custom .ql-toolbar .ql-picker-options {
-
-    border: 1px solid var(--maxMutedTextColor) !important;
-    border-radius: 8px;
-    box-shadow: 0 4px 24px 0 rgba(0,0,0,0.18) !important;
-  }
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 24px;
+  color: var(--text-general-color);
+  font-family: var(--font-sans, sans-serif);
+  background: transparent;
 }
+
+.dialog-title {
+  font-family: var(--font-display, sans-serif);
+  font-weight: 600;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+  color: var(--text-general-color);
+  margin: 0 0 16px;
+}
+
+.container mat-form-field { width: 100%; }
+
+/* ===== Quill ===== */
+.quill-custom {
+  display: block;
+  margin-top: 4px;
+}
+
+::ng-deep .quill-custom .ql-toolbar.ql-snow {
+  border: 1px solid var(--border-color);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  padding: 8px 10px;
+  background: var(--mat-dialog-container-group-background);
+}
+::ng-deep .quill-custom .ql-container.ql-snow {
+  border: 1px solid var(--border-color);
+  border-radius: 0 0 12px 12px;
+  background: transparent;
+  font-family: var(--font-sans, sans-serif);
+}
+::ng-deep .quill-custom .ql-editor {
+  min-height: 220px;
+  padding: 16px;
+  font-size: 0.975rem;
+  line-height: 1.7;
+  color: var(--text-general-color);
+}
+::ng-deep .quill-custom .ql-editor.ql-blank::before {
+  color: var(--task-item-checked-color);
+  font-style: normal;
+  left: 16px;
+  right: 16px;
+}
+
+/* toolbar icons */
+::ng-deep .quill-custom .ql-snow .ql-stroke { stroke: var(--category-item-color); }
+::ng-deep .quill-custom .ql-snow .ql-fill { fill: var(--category-item-color); }
+::ng-deep .quill-custom .ql-snow .ql-picker { color: var(--category-item-color); }
+
+::ng-deep .quill-custom .ql-snow.ql-toolbar button,
+::ng-deep .quill-custom .ql-snow .ql-picker-label {
+  border-radius: 6px;
+  transition: background .12s ease;
+}
+::ng-deep .quill-custom .ql-snow.ql-toolbar button:hover,
+::ng-deep .quill-custom .ql-snow .ql-picker-label:hover {
+  background: color-mix(in srgb, var(--text-general-color) 8%, transparent);
+}
+::ng-deep .quill-custom .ql-snow.ql-toolbar button:hover .ql-stroke,
+::ng-deep .quill-custom .ql-snow.ql-toolbar button.ql-active .ql-stroke,
+::ng-deep .quill-custom .ql-snow .ql-picker-label:hover .ql-stroke,
+::ng-deep .quill-custom .ql-snow .ql-picker-label.ql-active .ql-stroke,
+::ng-deep .quill-custom .ql-snow .ql-toolbar button.ql-active { stroke: var(--primary); }
+::ng-deep .quill-custom .ql-snow.ql-toolbar button:hover .ql-fill,
+::ng-deep .quill-custom .ql-snow.ql-toolbar button.ql-active .ql-fill { fill: var(--primary); }
+::ng-deep .quill-custom .ql-snow.ql-toolbar button.ql-active,
+::ng-deep .quill-custom .ql-snow .ql-picker-label.ql-active,
+::ng-deep .quill-custom .ql-snow .ql-picker.ql-expanded .ql-picker-label {
+  color: var(--primary);
+  border-color: transparent;
+}
+
+/* picker dropdowns */
+::ng-deep .quill-custom .ql-snow .ql-picker-options {
+  background: var(--mat-dialog-container-background);
+  border: 1px solid var(--border-color) !important;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+  padding: 5px;
+  margin-top: 4px;
+}
+::ng-deep .quill-custom .ql-snow .ql-picker-item {
+  color: var(--text-general-color);
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+::ng-deep .quill-custom .ql-snow .ql-picker-item:hover,
+::ng-deep .quill-custom .ql-snow .ql-picker-item.ql-selected {
+  color: var(--primary);
+  background: var(--selected-category-item-background);
+}
+
+/* links inside the editor */
+::ng-deep .quill-custom .ql-editor a { color: var(--primary); }
+::ng-deep .quill-custom .ql-snow .ql-tooltip {
+  background: var(--mat-dialog-container-background);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+  color: var(--text-general-color);
+}
+::ng-deep .quill-custom .ql-snow .ql-tooltip input[type=text] {
+  background: var(--mat-dialog-container-group-background);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-general-color);
+}
+
+/* ===== actions ===== */
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+.save-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: filter .14s ease;
+}
+.save-btn:hover { filter: brightness(1.08); }
+.save-btn mat-icon { font-size: 18px; width: 18px; height: 18px; }

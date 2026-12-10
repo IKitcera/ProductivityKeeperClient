@@ -1,4 +1,13 @@
-<mat-form-field color="accent"  appearance="fill" class="fullwidth">
-  <mat-label>{{this.data.label}}</mat-label>
-  <input [(ngModel)]="input" matInput type="text" name="inp" (keyup.enter)="close()" autofocus>
-</mat-form-field>
+<div class="dialog-container">
+  <mat-form-field appearance="outline" class="fullwidth">
+    <mat-label>{{ this.data.label }}</mat-label>
+    <input #taskInput [(ngModel)]="input" matInput type="text" name="inp" (keyup.enter)="close()" cdkFocusInitial>
+  </mat-form-field>
+
+  <div class="dialog-actions">
+    <button class="cancel-btn" type="button" (click)="matDialogRef.close()">Cancel</button>
+    <button class="save-btn" type="button" (click)="close()">
+      <mat-icon>check</mat-icon> Save
+    </button>
+  </div>
+</div>

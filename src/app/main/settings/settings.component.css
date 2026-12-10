@@ -1,75 +1,175 @@
+:host {
+  display: block;
+
+  --mdc-outlined-text-field-focus-outline-color: var(--primary);
+  --mdc-outlined-text-field-focus-label-text-color: var(--primary);
+  --mdc-outlined-text-field-caret-color: var(--primary);
+  --mat-form-field-outlined-focus-outline-color: var(--primary);
+  --mat-form-field-outlined-focus-label-text-color: var(--primary);
+  --mat-form-field-outlined-caret-color: var(--primary);
+  --mat-select-focused-arrow-color: var(--primary);
+}
+
+/* Material redeclares these directly on the control's own root class, which
+   beats a plain :host override (a descendant rule always wins over an
+   inherited ancestor value) — so set them where they're actually read. */
+:host ::ng-deep .mat-mdc-radio-button {
+  --mat-radio-checked-ripple-color: var(--primary) !important;
+  --mat-radio-ripple-color: var(--primary) !important;
+  --mat-radio-selected-icon-color: var(--primary) !important;
+  --mat-radio-selected-hover-icon-color: var(--primary) !important;
+  --mat-radio-selected-focus-icon-color: var(--primary) !important;
+  --mat-radio-selected-pressed-icon-color: var(--primary) !important;
+}
+:host ::ng-deep .mat-mdc-checkbox {
+  --mat-checkbox-selected-icon-color: var(--primary);
+  --mat-checkbox-selected-hover-icon-color: var(--primary);
+  --mat-checkbox-selected-focus-icon-color: var(--primary);
+  --mat-checkbox-selected-pressed-icon-color: var(--primary);
+  --mat-checkbox-selected-checkmark-color: #fff;
+}
+
 .container {
-  margin: 2% 5%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+  color: var(--text-general-color);
+  font-family: var(--font-sans, sans-serif);
 }
 
-div > h4 {
-  font-size: 16px;
+.page-title {
+  font-family: var(--font-display, sans-serif);
+  font-weight: 600;
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+  margin: 0 0 20px;
+  color: var(--text-general-color);
 }
 
-.mat-mdc-form-field {
-  width: 100%;
-}
+.settings-section {
+  padding: 20px 22px;
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  background: var(--mat-card-color);
+  margin-bottom: 16px;
 
-div.block {
-  margin: 0 20px;
-}
-
-h1 {
-  margin-left: 10px;
-}
-
-.block-container {
-  padding: 20px;
-  border: 2px solid #424242;
-  border-radius: 5px;
-  margin-bottom: 5px;
-}
-
-.option {
-  width: 40%;
-
-  .mat-icon {
-    margin-left: 10px;
+  h2 {
+    font-family: var(--font-display, sans-serif);
+    font-weight: 600;
+    font-size: 1.05rem;
+    margin: 0 0 14px;
+    color: var(--text-general-color);
   }
 }
 
-.op-value {
-  width: 40%;
+.option-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border-color);
+
+  &:first-of-type { border-top: none; padding-top: 0; }
+}
+.option-row.option-row--stacked {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.option {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-general-color);
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--category-item-color);
+  }
 }
 
 .option-close {
-  width: 20%;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-general-color);
 }
 
-.grey {
-  color: rgb(60, 60, 60);
+.op-value {
+  flex: 1 1 260px;
+  max-width: 340px;
+}
+.op-value.autowidth {
+  flex: 0 0 auto;
+  max-width: none;
+  min-width: 160px;
 }
 
+.fullwidth { width: 100%; }
 
-.cdk-drag-placeholder {
-  opacity: 0;
+.theme-radios {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
 }
 
-.btn {
-  padding: 2px 30px;
+/* ===== category order & visibility ===== */
+.category-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
+.category-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  transition: background .12s ease;
 
-.ctg {
-  width: 400px;
+  &:hover { background: var(--mat-dialog-container-group-background); }
 }
-
+.grip { color: var(--category-item-color); cursor: grab; font-size: 18px; width: 18px; height: 18px; }
 .ctg-color-circle {
-  margin-left: 10px;
-
+  margin-left: auto;
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 1px solid rgb(60, 60, 60);
-  justify-self: center;
-
+  border: 1px solid var(--border-color);
+  cursor: pointer;
 }
+.cdk-drag-placeholder { opacity: 0; }
 
-.task {
-
+/* ===== buttons ===== */
+.primary-btn {
+  padding: 9px 18px;
+  border: none;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: filter .14s ease;
 }
+.primary-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.primary-btn:disabled { opacity: .45; cursor: default; }
 
+.danger-btn {
+  padding: 9px 18px;
+  border: none;
+  border-radius: 10px;
+  background: var(--warn);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: filter .14s ease;
+}
+.danger-btn:hover { filter: brightness(1.08); }

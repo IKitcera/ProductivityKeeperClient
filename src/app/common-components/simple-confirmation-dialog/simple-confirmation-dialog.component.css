@@ -1,11 +1,50 @@
-.p-5{
-  padding: 0 25px;
+:host { display: block; }
+
+.dialog-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  font-family: var(--font-sans, sans-serif);
 }
 
-h4 {
+.dialog-message {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
   color: var(--text-general-color);
 }
 
-div {
-  margin: 3% 3% 0 3%;
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
+
+.cancel-btn {
+  padding: 10px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-general-color);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background .14s ease;
+}
+.cancel-btn:hover { background: var(--mat-dialog-container-group-background); }
+
+.confirm-btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  background: var(--warn);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: filter .14s ease;
+}
+.confirm-btn:hover { filter: brightness(1.08); }

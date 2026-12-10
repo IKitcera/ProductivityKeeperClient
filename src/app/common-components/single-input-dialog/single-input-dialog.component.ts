@@ -1,4 +1,4 @@
-import {Component, Inject, OnInit} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, Inject, OnInit, ViewChild} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
 
 @Component({
@@ -7,9 +7,11 @@ import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
   styleUrls: ['./single-input-dialog.component.css'],
   standalone: false
 })
-export class SingleInputDialogComponent implements OnInit {
+export class SingleInputDialogComponent implements OnInit, AfterViewInit {
 
   input: string;
+
+  @ViewChild('taskInput') taskInput: ElementRef<HTMLInputElement>;
 
   constructor(@Inject(MAT_DIALOG_DATA) public data: {
                 label: string,
@@ -20,6 +22,12 @@ export class SingleInputDialogComponent implements OnInit {
   }
 
   ngOnInit(): void {
+  }
+
+  ngAfterViewInit(): void {
+    // MatDialog's own focus-trap timing (tied to the enter animation) doesn't
+    // always land on this input, so grab focus directly once the view is ready.
+    setTimeout(() => this.taskInput?.nativeElement.focus());
   }
 
   close() {

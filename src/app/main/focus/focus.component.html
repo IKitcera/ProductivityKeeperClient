@@ -1,0 +1,237 @@
+<main class="fc">
+  <header class="fc__head">
+    <h1 class="fc__title">{{ title }}</h1>
+    <span class="fc__mode">{{ draft().mode === 'fixed' ? 'за годинником' : 'гнучкий графік' }}</span>
+  </header>
+
+  @if (sound.locked() && run()) {
+    <button type="button" class="fc__unlock" (click)="sound.unlock()">
+      🔇 Клікни будь-де, щоб увімкнути звук сигналів
+    </button>
+  }
+
+  <!-- ================= the timer ================= -->
+  <section class="fc-timer"
+           [class.is-warning]="engine.warning()"
+           [class.is-paused]="engine.isPaused()"
+           [style.--block-color]="run()?.color ?? '#4c8dff'">
+    @if (run(); as r) {
+      <div class="fc-timer__label">
+        <span class="fc-timer__dot"></span>
+        {{ r.finished ? 'Готово' : r.label || 'Без назви' }}
+      </div>
+      <div class="fc-timer__clock" [class.is-up]="engine.remaining() === null">{{ engine.clock() }}</div>
+      <div class="fc-timer__bar"><div class="fc-timer__fill" [style.transform]="'scaleX(' + progress() + ')'"></div></div>
+      <div class="fc-timer__meta">
+        @if (statusText()) {
+          <span class="fc-timer__status">{{ statusText() }}</span>
+        }
+        @if (engine.nextLabel(); as next) {
+          <span class="fc-timer__next">далі: {{ next }}</span>
+        }
+      </div>
+
+      <div class="fc-timer__actions">
+        @if (r.finished) {
+          <button type="button" class="fc-btn fc-btn--primary" (click)="engine.stop(); engine.start()">Почати знову</button>
+          <button type="button" class="fc-btn" (click)="engine.stop()">Закрити</button>
+        } @else {
+          @if (r.waitingUntil) {
+            <button type="button" class="fc-btn" (click)="engine.stop()">Скасувати</button>
+          } @else {
+            @if (engine.isRunning()) {
+              <button type="button" class="fc-btn fc-btn--primary" (click)="engine.pause()">⏸ Пауза</button>
+            } @else {
+              <button type="button" class="fc-btn fc-btn--primary" (click)="engine.resume()">▶ Продовжити</button>
+            }
+            @if (r.inserted) {
+              <button type="button" class="fc-btn" (click)="engine.finishInserted()">✓ Завершити «{{ r.label }}»</button>
+            } @else {
+              <button type="button" class="fc-btn" (click)="engine.skip()" title="Перейти до наступного блоку">⏭ Далі</button>
+            }
+            <button type="button" class="fc-btn fc-btn--ghost" (click)="engine.stop()">■ Стоп</button>
+          }
+        }
+      </div>
+
+      @if (!r.finished && !r.waitingUntil) {
+        @if (!r.inserted) {
+          <div class="fc-timer__row">
+            <span class="fc-timer__row-title">Відкласти</span>
+            <div class="fc-chips">
+              @for (m of snoozeOptions; track m) {
+                <button type="button" class="fc-chip fc-chip--strong" (click)="snooze(m)">+{{ m }} хв</button>
+              }
+            </div>
+            <div class="fc-chips fc-chips--small">
+              @for (reason of reasons; track reason.value) {
+                <button type="button" class="fc-chip" [class.is-on]="snoozeReason() === reason.value"
+                        (click)="snoozeReason.set(reason.value)">{{ reason.text }}</button>
+              }
+            </div>
+          </div>
+
+          <div class="fc-timer__row">
+            <span class="fc-timer__row-title">Вставити блок</span>
+            <div class="fc-insert">
+              <input class="fc-input" [ngModel]="insertLabel()" (ngModelChange)="insertLabel.set($event)"
+                     placeholder="Мітинг" aria-label="Назва вставленого блоку">
+              <button type="button" class="fc-btn" (click)="engine.insert(insertLabel() || 'Мітинг')">＋ Почати</button>
+            </div>
+          </div>
+        }
+      }
+    } @else {
+      <div class="fc-timer__label">Розпорядок на сьогодні</div>
+      <div class="fc-timer__clock fc-timer__clock--idle">{{ formatDuration(cycleSeconds()) }}</div>
+      <div class="fc-timer__meta"><span class="fc-timer__status">один цикл з {{ draft().blocks.length }} блоків</span></div>
+      <div class="fc-timer__actions">
+        <button type="button" class="fc-btn fc-btn--primary" [disabled]="!draft().blocks.length" (click)="engine.start()">▶ Почати день</button>
+      </div>
+    }
+  </section>
+
+  <!-- ================= today ================= -->
+  <section class="fc-card">
+    <h2 class="fc-card__title">Сьогодні</h2>
+    @if (todayRows().length) {
+      <ul class="fc-today">
+        @for (row of todayRows(); track row.label) {
+          <li class="fc-today__row" [style.--row-color]="row.color">
+            <div class="fc-today__top">
+              <span class="fc-today__label">{{ row.label }}</span>
+              <span class="fc-today__value">
+                {{ formatDuration(row.done) }}@if (row.quota) { <span class="fc-dim"> / {{ formatDuration(row.quota) }}</span> }
+                @if (row.snoozes) { <span class="fc-badge" title="Відкладань">↻ {{ row.snoozes }}</span> }
+              </span>
+            </div>
+            @if (row.quota) {
+              <div class="fc-today__bar"><div class="fc-today__fill" [style.width.%]="row.pct"></div></div>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="fc-dim">Ще нічого не відпрацьовано.</p>
+    }
+    <div class="fc-today__totals">
+      <span>Відкладань: <b>{{ totalSnoozes() }}</b></span>
+      <span>Пауз: <b>{{ engine.today().pauses }}</b></span>
+      <span>Вставлених блоків: <b>{{ engine.today().inserted }}</b></span>
+    </div>
+  </section>
+
+  <!-- ================= editor ================= -->
+  <section class="fc-card">
+    <button type="button" class="fc-card__toggle" (click)="editorOpen.set(!editorOpen())">
+      <h2 class="fc-card__title">Розпорядок</h2>
+      <span class="fc-dim">{{ editorOpen() ? 'згорнути' : 'редагувати' }}</span>
+    </button>
+
+    @if (editorOpen()) {
+      <div class="fc-seg" role="radiogroup" aria-label="Режим">
+        <button type="button" role="radio" [attr.aria-checked]="draft().mode === 'flexible'"
+                [class.is-on]="draft().mode === 'flexible'" (click)="setMode('flexible')">Гнучкий графік</button>
+        <button type="button" role="radio" [attr.aria-checked]="draft().mode === 'fixed'"
+                [class.is-on]="draft().mode === 'fixed'" (click)="setMode('fixed')">Конкретні години</button>
+      </div>
+      <p class="fc-hint">
+        @if (draft().mode === 'flexible') {
+          Блоки йдуть по колу в цьому порядку. Коли пункт набрав свою денну норму — він пропускається.
+        } @else {
+          Блоки йдуть один раз за день, від часу початку. «Відкласти» зсуває решту дня.
+        }
+      </p>
+
+      @if (draft().mode === 'fixed') {
+        <label class="fc-field">
+          <span>Початок дня</span>
+          <input class="fc-input fc-input--time" type="time" [ngModel]="draft().dayStart"
+                 (ngModelChange)="setSetting('dayStart', $event)">
+        </label>
+      }
+
+      <datalist id="fc-suggestions">
+        @for (s of suggestions(); track s.kind + s.id) {
+          <option [value]="s.text">{{ s.kind === 'task' ? 'задача' : 'категорія' }}</option>
+        }
+      </datalist>
+
+      <ol class="fc-blocks" cdkDropList (cdkDropListDropped)="drop($event)">
+        @for (b of draft().blocks; track b.id; let i = $index) {
+          <li class="fc-block" cdkDrag [style.--block-color]="b.color"
+              [class.is-current]="run()?.blockId === b.id && !run()?.finished">
+            <span class="fc-block__handle" cdkDragHandle aria-label="Перетягнути">⠿</span>
+            <input class="fc-block__color" type="color" [ngModel]="b.color"
+                   (change)="updateBlock(i, {color: $any($event.target).value})" aria-label="Колір">
+            <div class="fc-block__main">
+              <div class="fc-block__line">
+                <input class="fc-input fc-block__label" list="fc-suggestions" [ngModel]="b.label"
+                       (change)="setLabel(i, $any($event.target).value)" placeholder="Назва (робота, відпочинок…)"
+                       aria-label="Назва блоку">
+                <label class="fc-block__mins">
+                  <input class="fc-input fc-input--num" type="number" min="1" max="600" [ngModel]="b.minutes"
+                         (change)="updateBlock(i, {minutes: +$any($event.target).value || 1})" aria-label="Хвилин">
+                  <span>хв</span>
+                </label>
+              </div>
+              <div class="fc-block__line fc-block__line--sub">
+                @if (draft().mode === 'fixed') {
+                  <span class="fc-block__time">{{ startTimes()[i] }}</span>
+                }
+                @if (mappedText(b); as mapped) {
+                  <span class="fc-badge fc-badge--map">↔ {{ mapped }}</span>
+                }
+                <input class="fc-input fc-input--url" [ngModel]="b.action?.url ?? ''"
+                       (change)="setUrl(i, $any($event.target).value)"
+                       placeholder="посилання при старті (необов'язково)" aria-label="Посилання">
+              </div>
+            </div>
+            <button type="button" class="fc-icon-btn" (click)="removeBlock(i)" aria-label="Видалити блок">✕</button>
+          </li>
+        }
+      </ol>
+      <button type="button" class="fc-btn fc-btn--ghost fc-add" (click)="addBlock()">＋ Додати блок</button>
+      <p class="fc-dim">Цикл: {{ formatDuration(cycleSeconds()) }}</p>
+
+      @if (draft().mode === 'flexible' && labels().length) {
+        <h3 class="fc-sub">Норма на день</h3>
+        <div class="fc-quotas">
+          @for (label of labels(); track label) {
+            <label class="fc-field">
+              <span>{{ label }}</span>
+              <span class="fc-quota">
+                <input class="fc-input fc-input--num" type="number" min="0" step="0.25"
+                       [ngModel]="draft().quotas[label] ?? ''" (change)="setQuota(label, $any($event.target).value)"
+                       placeholder="—">
+                <span>год</span>
+              </span>
+            </label>
+          }
+        </div>
+        <p class="fc-hint">Без норми пункт просто йде по колу (наприклад, відпочинок). Коли всі норми виконані — день закрито.</p>
+      }
+
+      <h3 class="fc-sub">Сигнали</h3>
+      <div class="fc-quotas">
+        <label class="fc-field">
+          <span>Попередження за</span>
+          <span class="fc-quota">
+            <input class="fc-input fc-input--num" type="number" min="5" max="600" [ngModel]="draft().warnSeconds"
+                   (change)="setSetting('warnSeconds', +$any($event.target).value || 60)">
+            <span>сек</span>
+          </span>
+        </label>
+        <label class="fc-field">
+          <span>Гучність</span>
+          <input type="range" min="0" max="1" step="0.05" [ngModel]="draft().volume"
+                 (change)="setSetting('volume', +$any($event.target).value)">
+        </label>
+      </div>
+      <div class="fc-chips">
+        <button type="button" class="fc-chip" (click)="engine.testWarning()">🔔 попередження</button>
+        <button type="button" class="fc-chip" (click)="engine.testSwitch()">🎵 перемикання</button>
+      </div>
+    }
+  </section>
+</main>

@@ -6,51 +6,22 @@
 }
 
 @if (!noTimer) {
-  <div class="container">
-    <div class="timerContent grid grid-template-columns-1 gap-2">
-      <div class="label flex flex-wrap items-center justify-between">
-        <h2 class="flex items-center">
-          <mat-icon class="text-lg">flag</mat-icon>
-          {{ (timer$ | async).label }}
-        </h2>
-        <div class="flex items-center">
-          <mat-icon class="text-lg" (click)="editTimer()">edit</mat-icon>
-          <mat-icon class="text-lg" (click)="deleteTimer()">delete_outline</mat-icon>
-        </div>
-      </div>
-      <div>
-        <h4 class="medGray">
-          <pre>{{ getFormatString() }}</pre>
-        </h4>
-        <h4 class="medGray">
-          <pre><span class="usualFrontFamily">{{ goalValue.toString() }}</span></pre>
-        </h4>
-        <h2 class="centered large">
-          <pre><span>{{ currentValue.toString() }}</span></pre>
-        </h2>
-      </div>
-      <div class="flex flex-row justify-center items-center">
-        <button class="action-btn" mat-stroked-button [disabled]="isTicking" (click)="start()">
-          <div class="action-btn-content">
-            <mat-icon>play_arrow</mat-icon>
-            <p>Start</p>
-          </div>
-        </button>
-        <button class="action-btn" mat-stroked-button [disabled]="!isTicking" (click)="pause()">
-          <div class="action-btn-content">
-            <mat-icon>pause</mat-icon>
-            <p>Pause</p>
-          </div>
-        </button>
-        <button class="action-btn" mat-stroked-button (click)="stop()">
-          <div class="action-btn-content">
-            <mat-icon>stop</mat-icon>
-            <p>Stop</p>
-          </div>
-        </button>
-      </div>
-    </div>
-  </div>
+  <app-timer-face
+    icon="flag"
+    [title]="(timer$ | async).label"
+    [formatLabel]="getFormatString()"
+    [current]="currentValue.toString()"
+    [goal]="goalValue.toString()"
+    [progress]="goalValue.getInSeconds() ? (currentValue.getInSeconds() / goalValue.getInSeconds() * 100) : 0"
+    [isTicking]="isTicking"
+    (start)="start()"
+    (pause)="pause()"
+    (stop)="stop()">
+    <ng-container faceActions>
+      <mat-icon class="ctrl" (click)="editTimer()">edit</mat-icon>
+      <mat-icon class="ctrl" (click)="deleteTimer()">delete_outline</mat-icon>
+    </ng-container>
+  </app-timer-face>
 }
 
 @if (!(isLoading$ | async) && noTimer) {

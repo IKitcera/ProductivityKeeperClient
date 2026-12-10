@@ -1,0 +1,108 @@
+:host { display: block; min-width: 0; }
+
+.container {
+  /* `container` is also a Tailwind utility (responsive max-width) — cancel it */
+  max-width: none;
+  width: auto;
+  border-radius: 12px;
+  padding: 14px 14px 16px;
+  border: 1px solid var(--timer-border);
+  background: var(--mat-card-color);
+  box-shadow: none;
+}
+
+.timerContent {
+  position: relative;
+  /* a long title must truncate, not stretch the card past the side panel */
+  grid-template-columns: minmax(0, 1fr);
+}
+.timerContent > * { min-width: 0; }
+
+.label { margin: 0; }
+.label h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-general-color);
+}
+.label h2 { min-width: 0; }
+.label h2 mat-icon { flex: none; color: var(--category-item-color); }
+.title-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- readout ---- */
+.readout { margin: 4px 0 2px; }
+
+.format-label {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--task-item-checked-color);
+}
+
+.current {
+  text-align: center;
+  margin: 2px 0 8px;
+}
+.current pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 21px;
+  line-height: 1.2;
+  color: var(--text-general-color);
+  font-variant-numeric: tabular-nums;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.goal-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--mat-dialog-container-group-background);
+}
+.goal-row span {
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--task-item-checked-color);
+}
+.goal-row b { font-weight: 500; }
+.goal-row pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-general-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  height: 5px;
+  margin-top: 10px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text-general-color) 14%, transparent);
+  overflow: hidden;
+}
+.current--over pre { color: var(--warn, #e0803c); }
+.track--over i { background: var(--warn, #e0803c) !important; }
+
+.track i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--primary);
+  transition: width .3s ease;
+}
+
+/* ---- controls ---- */
+.action-btn { height: fit-content; }
+.action-btn-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}

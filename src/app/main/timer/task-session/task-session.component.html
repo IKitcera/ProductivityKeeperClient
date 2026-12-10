@@ -1,0 +1,34 @@
+@if (session$ | async; as session) {
+  @if (variant === 'card') {
+    <app-timer-face
+      icon="timelapse"
+      [title]="session.taskText"
+      formatLabel="Task session · hh : mm : ss"
+      [current]="format(elapsed)"
+      goalLabel="Estimate"
+      [goal]="format(session.estimateSeconds)"
+      [progress]="progress"
+      [highlightOverrun]="true"
+      [isTicking]="session.runningSince != null"
+      (start)="sessions.resume()"
+      (pause)="sessions.pause()"
+      (stop)="stop()">
+    </app-timer-face>
+  } @else {
+    <div class="bar" [class.bar--over]="progress > 100">
+      <mat-icon class="bar__icon">timelapse</mat-icon>
+      <div class="bar__body">
+        <span class="bar__title">{{ session.taskText }}</span>
+        <span class="bar__time">{{ format(elapsed) }} <small>/ {{ format(session.estimateSeconds) }}</small></span>
+      </div>
+      <button class="bar__btn" (click)="toggle()"
+        [attr.aria-label]="session.runningSince != null ? 'Pause' : 'Resume'">
+        <mat-icon>{{ session.runningSince != null ? 'pause' : 'play_arrow' }}</mat-icon>
+      </button>
+      <button class="bar__btn" (click)="stop()" aria-label="Stop">
+        <mat-icon>stop</mat-icon>
+      </button>
+      <i class="bar__track" [style.width.%]="progress > 100 ? 100 : progress"></i>
+    </div>
+  }
+}

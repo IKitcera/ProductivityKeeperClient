@@ -1,84 +1,193 @@
-.mat-mdc-select {
-  margin: 8px 10px;
-  height: 30px;
+:host {
+  display: block;
+
+  /* Material's own primary/accent palette is purple/green — repoint the
+     controls this dialog actually uses onto the app's blue --primary so
+     focus rings, the checkbox and the datepicker toggle read as "on-brand"
+     rather than clashing with the rest of the UI. */
+  --mdc-outlined-text-field-focus-outline-color: var(--primary);
+  --mdc-outlined-text-field-focus-label-text-color: var(--primary);
+  --mdc-outlined-text-field-caret-color: var(--primary);
+  --mat-form-field-outlined-focus-outline-color: var(--primary);
+  --mat-form-field-outlined-focus-label-text-color: var(--primary);
+  --mat-form-field-outlined-caret-color: var(--primary);
+  --mat-form-field-focus-select-arrow-color: var(--primary);
+  --mat-select-focused-arrow-color: var(--primary);
 }
 
-mat-datepicker-toggle{
-  font-size: 30px;
+/* Material redeclares the checkbox's own colour tokens directly on
+   `.mat-mdc-checkbox`, which beats a plain :host override (a descendant
+   rule always wins over an inherited ancestor value) — so reach past
+   encapsulation and set them where they're actually read. */
+:host ::ng-deep .mat-mdc-checkbox {
+  --mat-checkbox-selected-icon-color: var(--primary);
+  --mat-checkbox-selected-hover-icon-color: var(--primary);
+  --mat-checkbox-selected-focus-icon-color: var(--primary);
+  --mat-checkbox-selected-pressed-icon-color: var(--primary);
+  --mat-checkbox-selected-checkmark-color: #fff;
+  --mat-checkbox-selected-focus-state-layer-color: var(--primary);
+  --mat-checkbox-selected-hover-state-layer-color: var(--primary);
+  --mat-checkbox-selected-pressed-state-layer-color: var(--primary);
 }
 
-.divider{
-  border-bottom: 1px solid lightgray;
+.dialog-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  color: var(--text-general-color);
+  font-family: var(--font-sans, sans-serif);
 }
 
-/* Chrome, Safari, Edge, Opera */
+.dialog-title {
+  font-family: var(--font-display, sans-serif);
+  font-weight: 600;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+  color: var(--text-general-color);
+  margin: 0;
+}
+
+.fullwidth { width: 100%; }
+
+.meta-row {
+  display: flex;
+  gap: 12px;
+}
+.meta-row mat-form-field { flex: 1 1 0; min-width: 0; }
+
+/* ── repeatable ── */
+.repeat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--mat-dialog-container-group-background);
+}
+.repeat-fields {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.repeat-fields .small-field { width: 150px; }
+.reset-icon { transform: rotate(-180deg); }
+
+/* ── tags (connected duplicates) ── */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.section-head span {
+  font-family: var(--font-display, sans-serif);
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--category-item-color);
+}
+
+.ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-general-color);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .14s ease, border-color .14s ease;
+}
+.ghost-btn:hover:not(:disabled) {
+  background: var(--mat-dialog-container-group-background);
+  border-color: var(--primary);
+}
+.ghost-btn:disabled { opacity: 0.4; cursor: default; }
+.ghost-btn mat-icon { font-size: 16px; width: 16px; height: 16px; }
+
+.empty-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--category-item-color);
+}
+
+.duplicate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.duplicate-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--mat-dialog-container-group-background);
+}
+.duplicate-row mat-form-field { flex: 1 1 0; min-width: 0; }
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--category-item-color);
+  cursor: pointer;
+  transition: background .12s ease, color .12s ease;
+}
+.icon-btn:hover { background: var(--mat-dialog-container-group-background); color: var(--text-general-color); }
+.icon-btn mat-icon { font-size: 18px; width: 18px; height: 18px; }
+
+/* ── actions ── */
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+.save-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: filter .14s ease;
+}
+.save-btn:hover { filter: brightness(1.08); }
+.save-btn mat-icon { font-size: 18px; width: 18px; height: 18px; }
+
+/* number input spinners */
 input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
-
-/* Firefox */
 input[type=number] {
   -moz-appearance: textfield;
 }
 
-.reset-icon {
-  transform: rotate(-180deg);
-}
-
-.prop-group {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-
-  height: 80px;
-  width: 50%;
-  padding: 10px;
-  border-radius: 5px;
-
-  border: 1px solid lightgray;
-  background: var(--mat-dialog-container-group-background);
-
-  div.repeatable-group {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    width: fit-content;
-  }
-
-  mat-form-field {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    width: 100%;
-
-    &:has(input[type=number]) {
-      max-width: 136px;
-    }
-  }
-
-  .mat-mdc-form-field-subscript-wrapper {
-    width: unset !important;
-  }
-}
-
-.container {
-  padding: 20px;
-}
-
-h1 {
-  color: var(--text-general-color);
-}
-
-.mat-mdc-form-field {
-  display: flex;
-}
-
-.mdc-text-field {
-  overflow: visible !important;
+/* ── narrow screens ── */
+@media (max-width: 600px) {
+  .dialog-container { padding: 16px; gap: 12px; }
+  .meta-row { flex-direction: column; gap: 0; }
+  .repeat-card { padding: 12px; }
+  .repeat-fields .small-field { width: auto; flex: 1 1 120px; }
 }

@@ -1,39 +1,99 @@
-<div class="w-full h-full flex justify-center items-center">
-  @if (!isRegistration) {
-    <div class="border flex flex-col justify-center items-center">
-      <h2>Sign in</h2>
-      <mat-form-field appearance="outline">
-        <mat-label>Email</mat-label>
-        <input matInput name="e" type="text" [(ngModel)]="userName">
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Password</mat-label>
-        <input matInput name="p" type="password" [(ngModel)]="password" (keyup.enter)="Login()">
-      </mat-form-field>
-      <button class="flex justify-center" mat-flat-button color="accent" (click)="Login()">Login</button>
-      <a class="regLogChange" (click)="isRegistration = true">No account? Register</a>
-    </div>
-  }
+<div class="auth-wrap">
+  <div class="bg-aurora" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
 
-  <form #regForm class="flex justify-center items-center">
-    @if (isRegistration) {
-      <div class="border flex flex-col justify-center items-center">
-        <h3>Sign up</h3>
+  <aside class="auth-aside">
+    <div class="auth-aside__inner">
+      <div class="auth-wordmark">Productivity Keeper</div>
+
+      <p class="auth-tagline">
+        Your future is built by what you do
+        <span class="is-today">today</span> —
+        <s class="is-tomorrow">not tomorrow</s>.
+      </p>
+
+      <svg class="auth-art" viewBox="0 0 360 200" fill="none" aria-hidden="true">
+        <!-- rising bars: plan turning into progress -->
+        <g class="art-bars">
+          <rect x="20"  y="140" width="34" height="44"  rx="7"/>
+          <rect x="72"  y="116" width="34" height="68"  rx="7"/>
+          <rect x="124" y="128" width="34" height="56"  rx="7"/>
+          <rect x="176" y="86"  width="34" height="98"  rx="7"/>
+          <rect x="228" y="104" width="34" height="80"  rx="7"/>
+          <rect x="280" y="52"  width="34" height="132" rx="7"/>
+        </g>
+        <!-- trend line climbing through them -->
+        <path class="art-line" pathLength="1" d="M28 150 L89 120 L141 132 L193 92 L245 110 L297 62"/>
+        <!-- growth: leaves / milestones -->
+        <circle class="art-leaf" cx="89"  cy="120" r="4.5"/>
+        <circle class="art-leaf" cx="193" cy="92"  r="4.5"/>
+        <circle class="art-leaf art-leaf--now" cx="297" cy="62" r="6"/>
+        <!-- a spark that rides the trend line, on a loop -->
+        <circle class="art-spark" r="3.5" opacity="0">
+          <animateMotion dur="3.8s" begin="1.9s" repeatCount="indefinite" calcMode="spline"
+            keyPoints="0;1" keyTimes="0;1" keySplines="0.5 0 0.5 1"
+            path="M28 150 L89 120 L141 132 L193 92 L245 110 L297 62"/>
+          <animate attributeName="opacity" dur="3.8s" begin="1.9s" repeatCount="indefinite"
+            values="0;1;1;0" keyTimes="0;0.12;0.88;1"/>
+        </circle>
+        <line class="art-ground" x1="12" y1="184.5" x2="330" y2="184.5"/>
+      </svg>
+    </div>
+  </aside>
+
+  <div class="auth-form-col">
+    @if (!isRegistration) {
+      <div class="auth-card">
+        <div class="auth-brand">Productivity Keeper</div>
+        <h1 class="auth-title">Sign in</h1>
+        <p class="auth-sub">Welcome back — pick up where you left off.</p>
+
         <mat-form-field appearance="outline">
           <mat-label>Email</mat-label>
-          <input name="e" matInput type="text" [(ngModel)]="userName">
+          <input matInput name="e" type="email" autocomplete="email"
+            [(ngModel)]="userName" (keyup.enter)="Login()">
         </mat-form-field>
+
         <mat-form-field appearance="outline">
           <mat-label>Password</mat-label>
-          <input name="p" matInput type="password" [(ngModel)]="password">
+          <input matInput name="p" type="password" autocomplete="current-password"
+            [(ngModel)]="password" (keyup.enter)="Login()">
         </mat-form-field>
+
+        <button class="auth-btn" (click)="Login()">Log in</button>
+
+        <p class="auth-switch">
+          No account? <a (click)="isRegistration = true">Create one</a>
+        </p>
+      </div>
+    } @else {
+      <form class="auth-card" (ngSubmit)="Registration()">
+        <div class="auth-brand">Productivity Keeper</div>
+        <h1 class="auth-title">Create account</h1>
+        <p class="auth-sub">Start planning your day in a minute.</p>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Email</mat-label>
+          <input matInput name="e" type="email" autocomplete="email" [(ngModel)]="userName">
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Password</mat-label>
+          <input matInput name="p" type="password" autocomplete="new-password" [(ngModel)]="password">
+        </mat-form-field>
+
         <mat-form-field appearance="outline">
           <mat-label>Confirm password</mat-label>
-          <input name="pc" matInput type="password" [(ngModel)]="passwordConfirmation">
+          <input matInput name="pc" type="password" autocomplete="new-password"
+            [(ngModel)]="passwordConfirmation" (keyup.enter)="Registration()">
         </mat-form-field>
-        <button mat-flat-button color="accent" (click)="Registration()">Register</button>
-        <a class="regLogChange" (click)="isRegistration = false">Already have an account? Login</a>
-      </div>
+
+        <button class="auth-btn" type="submit">Create account</button>
+
+        <p class="auth-switch">
+          Already have an account? <a (click)="isRegistration = false">Log in</a>
+        </p>
+      </form>
     }
-  </form>
+  </div>
 </div>

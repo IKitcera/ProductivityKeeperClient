@@ -1,7 +1,8 @@
 import {Component, Inject, isDevMode, ViewChild, DOCUMENT, OnDestroy} from '@angular/core';
+import {SwUpdate} from "@angular/service-worker";
 import {AuthService} from "./core/services/authServices";
 import {TaskListComponent} from "./main/task-list/task-list.component";
-import {BehaviorSubject, debounceTime, tap} from "rxjs";
+import {BehaviorSubject, debounceTime, filter, tap} from "rxjs";
 import {StorageConstants} from "./core/constants/storage-constants";
 
 import {StorageService} from "./core/services/storageService";
@@ -9,7 +10,11 @@ import {Theme} from "./core/enums/theme.enum";
 import {findEnumByValueFn} from "./core/functions/find-enum-by-value.fuction";
 import {toSignal} from "@angular/core/rxjs-interop";
 import {untilDestroyed} from "./core/services/until-destroyed";
+import {TRAJECTORY_LABEL, TRAJECTORY_PATH} from "./main/trajectory/trajectory.config";
 
+import {TimerRunService} from "./core/services/timer-run.service";
+import {FocusEngineService} from "./core/services/focus/focus-engine.service";
+import {FOCUS_LABEL, FOCUS_PATH} from "./core/services/focus/focus.models";
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
@@ -19,6 +24,10 @@ import {untilDestroyed} from "./core/services/until-destroyed";
 export class AppComponent implements OnDestroy {
   @ViewChild('router') router: any;
   title = 'ProductivityKeeperClient';
+  readonly trajectoryLabel = TRAJECTORY_LABEL;
+  readonly trajectoryPath = '/' + TRAJECTORY_PATH;
+  readonly focusLabel = FOCUS_LABEL;
+  readonly focusPath = '/' + FOCUS_PATH;
   isLoading$ = new BehaviorSubject(false);
   isLoading = toSignal(
     this.isLoading$.pipe(
@@ -27,10 +36,15 @@ export class AppComponent implements OnDestroy {
     )
   );
 
+  private swPoll?: ReturnType<typeof setInterval>;
+
   constructor(
     public authService: AuthService,
     storageService: StorageService,
-    @Inject(DOCUMENT) document: Document
+    swUpdate: SwUpdate,
+    @Inject(DOCUMENT) document: Document,
+    _timerRun: TimerRunService, // created eagerly: keeps a running timer ticking on every page
+    _focus: FocusEngineService, // same for the focus routine timer: switches and sounds on every page
   ) {
     console.log(isDevMode())
     const existingTheme = storageService.retrieveProp<Theme>(
@@ -39,9 +53,30 @@ export class AppComponent implements OnDestroy {
       (key, value) => findEnumByValueFn(Theme, value)
     );
     document.documentElement.classList.add(`${existingTheme}-theme`);
+
+    // Pick up a redeployed build automatically. Without this the service worker
+    // keeps serving the precached bundle to any client that never closes — e.g.
+    // this app running inside the haven portal's <iframe>, which stays open
+    // indefinitely, so it never sees a new version. Query-string cache-busting
+    // on the iframe src can't help: the SW serves the precached index.html and
+    // ignores the query. So we activate waiting versions from inside the app.
+    if (swUpdate.isEnabled) {
+      swUpdate.versionUpdates
+        .pipe(
+          filter(e => e.type === 'VERSION_READY'),
+          untilDestroyed(this),
+        )
+        .subscribe(() => {
+          swUpdate.activateUpdate().then(() => document.location.reload());
+        });
+
+      swUpdate.checkForUpdate();
+      this.swPoll = setInterval(() => swUpdate.checkForUpdate(), 60_000);
+    }
   }
 
   ngOnDestroy() {
+    clearInterval(this.swPoll);
   }
 
   routeChanged(component: any) {

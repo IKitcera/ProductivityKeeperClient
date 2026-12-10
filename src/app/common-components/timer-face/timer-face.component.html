@@ -1,0 +1,46 @@
+<div class="container">
+  <div class="timerContent grid grid-template-columns-1 gap-2">
+    <div class="label flex items-center justify-between gap-2">
+      <h2 class="flex items-center gap-1">
+        <mat-icon class="text-lg">{{ icon }}</mat-icon>
+        <span class="title-text">{{ title }}</span>
+      </h2>
+      <div class="flex items-center">
+        <ng-content select="[faceActions]"></ng-content>
+      </div>
+    </div>
+
+    <div class="readout">
+      <div class="format-label">{{ formatLabel }}</div>
+      <div class="current" [class.current--over]="overrun"><pre>{{ current }}</pre></div>
+      <div class="goal-row">
+        <span>{{ goalLabel }}</span>
+        <b><pre>{{ goal }}</pre></b>
+      </div>
+      <div class="track" [class.track--over]="overrun">
+        <i [style.width.%]="progress > 100 ? 100 : progress"></i>
+      </div>
+    </div>
+
+    <div class="flex flex-row justify-center items-center gap-2">
+      <button class="action-btn" mat-stroked-button [disabled]="isTicking" (click)="start.emit()">
+        <div class="action-btn-content">
+          <mat-icon>play_arrow</mat-icon>
+          <p>Start</p>
+        </div>
+      </button>
+      <button class="action-btn" mat-stroked-button [disabled]="!isTicking" (click)="pause.emit()">
+        <div class="action-btn-content">
+          <mat-icon>pause</mat-icon>
+          <p>Pause</p>
+        </div>
+      </button>
+      <button class="action-btn" mat-stroked-button (click)="stop.emit()">
+        <div class="action-btn-content">
+          <mat-icon>stop</mat-icon>
+          <p>Stop</p>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>

@@ -19,6 +19,7 @@ import {IConnectedDuplicate} from "../../core/interfaces/connected-duplicate.int
 import {NotificationsService} from "../../core/services/notifications.service";
 import {StorageService} from "../../core/services/storageService";
 import {StorageConstants} from "../../core/constants/storage-constants";
+import {TaskSessionService} from "../../core/services/task-session.service";
 
 @Component({
     selector: 'app-task-list',
@@ -37,6 +38,24 @@ export class TaskListComponent implements OnDestroy {
 
   unit$ = new BehaviorSubject<Unit>(null);
   activeCtg$ = new BehaviorSubject<Category>(null);
+  /** every repeatable task in the unit — feeds the "forest" in the stats panel */
+  repeatTasks$ = this.unit$.pipe(
+    map(u => !u ? [] : (u.categories || [])
+      .flatMap(c => c.subcategories || [])
+      .flatMap(s => s.tasks || [])
+      .filter(t => t.isRepeatable)),
+  );
+  /**
+   * one-time (non-repeatable) tasks don't grow a tree — they don't repeat, so
+   * there's nothing to grow. But finishing one should still register: it feeds
+   * the forest's celebration motes, same as a completed Trajectory goal.
+   */
+  doneRegularCount$ = this.unit$.pipe(
+    map(u => !u ? 0 : (u.categories || [])
+      .flatMap(c => c.subcategories || [])
+      .flatMap(s => s.tasks || [])
+      .filter(t => t.isChecked && !t.isRepeatable).length),
+  );
   tags$ = new BehaviorSubject<Tag[]>([]);
   tagsSource$ = this.taskService.getTags().pipe(
     tap(tags => this.tags$.next(tags))
@@ -44,11 +63,13 @@ export class TaskListComponent implements OnDestroy {
 
   public readonly maxTaskCharachters = 140;
   public readonly estimatedCapacityInHrs;
+  public readonly year = new Date().getFullYear();
 
   constructor(private taskService: TaskService,
               private dialog: DialogService,
               private toastr: ToastrService,
               private notificationsService: NotificationsService,
+              public sessions: TaskSessionService,
               storageService: StorageService) {
 
     this.initData();
@@ -213,6 +234,9 @@ export class TaskListComponent implements OnDestroy {
     allowDelete$.pipe(
       switchMap(_ => this.taskService.deleteTask(task.id)),
       tap(_ => {
+        if (this.sessions.session?.taskId === task.id) {
+          this.sessions.finish();
+        }
         task.subcategories = [];
         this.updateUnitWithTaskChanges(task, false, false, true)
       }),
@@ -247,13 +271,78 @@ export class TaskListComponent implements OnDestroy {
         categoryId: this.activeCtg$.value.id,
         subcategoryId: subId
       },
-      width: '60%'
+      width: '640px',
+      maxWidth: 'calc(100vw - 24px)'
     }).pipe(
       switchMap(task => this.taskService.updateTask(task)),
       tap(task => this.notificationsService.scheduleNotification(task, 1)),
+      tap(updatedTask => this.sessions.syncTask(updatedTask)),
       tap(updatedTask =>
         this.updateUnitWithTaskChanges(updatedTask, true, true, true))
     ).subscribe();
+  }
+
+  startTaskSession(task: TaskItem) {
+    const current = this.sessions.session;
+    if (current?.taskId === task.id) {
+      this.sessions.resume();
+      return;
+    }
+    if (!current) {
+      this.sessions.start(task);
+      return;
+    }
+    this.dialog.openSimpleConfirmationDialog(
+      `Stop the session for "${current.taskText}" and start this one?`
+    ).pipe(
+      untilDestroyed(this)
+    ).subscribe(() => {
+      const finished = this.sessions.finish();
+      this.logSessionTime(finished.session.taskId, finished.seconds).subscribe();
+      this.sessions.start(task);
+    });
+  }
+
+  /** Stop pressed on the task stopwatch: bank the time, then offer to close the task */
+  onSessionFinished(event: { taskId: number, seconds: number }) {
+    this.logSessionTime(event.taskId, event.seconds).pipe(
+      switchMap(task => task && !task.isChecked
+        ? this.dialog.openSimpleConfirmationDialog(
+            `Logged ${this.formatDuration(event.seconds)}. Mark "${task.text}" as done?`)
+        : EMPTY),
+      untilDestroyed(this)
+    ).subscribe(() => this.taskCheckedStateChanged(event.taskId));
+  }
+
+  /** "1h 20m" / "45m" / "<1m" */
+  formatDuration(seconds: number): string {
+    const totalMinutes = Math.floor((seconds || 0) / 60);
+    if (totalMinutes < 1) {
+      return '<1m';
+    }
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+  }
+
+  private logSessionTime(taskId: number, seconds: number) {
+    if (seconds < 1) {
+      return of(this.findTask(taskId));
+    }
+    return this.taskService.logTaskTime(taskId, seconds).pipe(
+      tap(updatedTask => this.updateUnitWithTaskChanges(updatedTask, false, true, false)),
+      catchError(err => {
+        this.toastr.error(err.message || 'Could not save the session time');
+        return EMPTY;
+      })
+    );
+  }
+
+  private findTask(taskId: number): TaskItem | undefined {
+    return (this.unit$.value?.categories || [])
+      .flatMap(c => c.subcategories || [])
+      .flatMap(s => s.tasks || [])
+      .find(t => t.id === taskId);
   }
 
   dropSubcategory(event: any) {
@@ -413,13 +502,19 @@ export class TaskListComponent implements OnDestroy {
         0) || 0;
   }
 
-  public getEstimatedCapacityTooltip(tasks: TaskItem[]): string {
-    const estimatedD = this.getTasksEstimatedDuration(tasks);
-    if (!estimatedD) {
-      return '';
-    }
-    const estimatedDL = this.getTasksLeftDuration(tasks);
-    const leftStr = !!estimatedDL && estimatedDL !== estimatedD? ` / ${estimatedDL} left` : '';
-    return `(${estimatedD} hr${estimatedD > 1 ? 's' : ''}${leftStr})`
+  /** done / total / percent for a set of tasks — feeds the category pills and section rings */
+  public progressOf(tasks: TaskItem[]): { done: number; total: number; percent: number } {
+    const list = tasks || [];
+    const total = list.length;
+    const done = list.filter(t => t.isChecked).length;
+    return { done, total, percent: total ? Math.round((done / total) * 100) : 0 };
+  }
+
+  public categoryProgress(category: Category): { done: number; total: number; percent: number } {
+    return this.progressOf((category?.subcategories || []).flatMap(s => s.tasks || []));
+  }
+
+  public categoryName(categoryId: number): string {
+    return this.unit$.value?.categories?.find(c => c.id === categoryId)?.name || '';
   }
 }

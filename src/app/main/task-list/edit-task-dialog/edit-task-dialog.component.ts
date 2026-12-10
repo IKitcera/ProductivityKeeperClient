@@ -1,4 +1,4 @@
-import {Component, Inject, OnDestroy} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, Inject, OnDestroy, ViewChild} from '@angular/core';
 import {TaskItem} from "../../../core/models/task.model";
 import {MAT_DIALOG_DATA, MatDialogRef} from "@angular/material/dialog";
 import {Category} from "../../../core/models/category.model";
@@ -14,11 +14,13 @@ import {IConnectedDuplicate} from "../../../core/interfaces/connected-duplicate.
     styleUrls: ['./edit-task-dialog.component.css'],
     standalone: false
 })
-export class EditTaskDialogComponent implements OnDestroy {
+export class EditTaskDialogComponent implements OnDestroy, AfterViewInit {
 
   connectedDuplicates: IConnectedDuplicate [] = [];
   previousRepeatCount: number | undefined;
   shouldResetRepeatableTask = false;
+
+  @ViewChild('taskInput') taskInput: ElementRef<HTMLInputElement>;
 
   public get categories(): Category[] {
     return this.data.unit.categories
@@ -46,6 +48,11 @@ export class EditTaskDialogComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+  }
+
+  ngAfterViewInit(): void {
+    // MatDialog's own focus-trap timing is unreliable here — see feedback_angular_material_dialog_focus memory.
+    setTimeout(() => this.taskInput?.nativeElement.focus());
   }
 
   close(data: any) {

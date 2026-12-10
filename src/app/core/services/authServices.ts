@@ -53,7 +53,11 @@ export class AuthService {
   }
 
   logout() {
-    localStorage.clear();
+    // only drop the auth session — NOT the whole of localStorage. A token expiry
+    // (which can fire on its own, e.g. after the tab sleeps or a refresh call
+    // fails) must not wipe feature data like Trajectory goals/habits or the forest.
+    [this.tokenKey, this.userNameKey, this.refreshTime, this.tokenExpired]
+      .forEach(k => localStorage.removeItem(k));
     this.stopRefreshTokenTimer();
     this.router.navigate(['login']);
   }

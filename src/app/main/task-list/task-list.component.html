@@ -1,143 +1,210 @@
-<div class="categories-wrap" [style.display]="areTasksLoading ? 'none' : 'block'">
-  <div class="categoryNamesList flex flex-row flex-wrap w-full items-center">
-    @for (category of (unit$ | async)?.categories || []; track category) {
-      <div>
-        @if ((activeCtg$ | async) !== category && category.isVisible) {
-          <div class="categoryName"
-            (click)="this.activeCtg$.next(category)"
-            (dblclick)="editCategory(category.id)">
-            <p>{{category.name}}</p>
-            <mat-icon class="topright" (click)="deleteCategory(category.id)">close</mat-icon>
-          </div>
-        }
-        @if ((activeCtg$ | async) === category) {
-          <div class="categoryName selectedCategoryName"
-            (dblclick)="editCategory()">
-            <p>{{category.name}}</p>
-            <mat-icon class="topright" (click)="deleteCategory()">close</mat-icon>
-          </div>
-        }
-      </div>
-    }
-    @if (!(unit$ | async)?.categories || (unit$ | async)?.categories?.length === 0) {
-      <div [style.opacity]="areTasksLoading ? 0 : 1" >
-        <p>Start from adding new category</p>
-      </div>
-    }
-    <button [style.opacity]="areTasksLoading ? 0 : 1"  class="m-1" color="primary" mat-mini-fab (click)="addCategory()">
-      <mat-icon>add</mat-icon>
-    </button>
-  </div>
-</div>
+<div class="tasks-page" [class.tasks-page--session]="!!(sessions.session$ | async)" [style.display]="areTasksLoading && !showAnotherBackground ? 'none' : 'block'">
+  <div class="layout">
 
-<!--CONTENT-->
-<div class="main-content-wrap flex flex-row" [style.display]="areTasksLoading && showAnotherBackground ? 'none' : 'flex'" >
-  <!-- tasks loader -->
-  @if (areTasksLoading && showAnotherBackground) {
-    <div class="spinner-wrap task-spinner flex justify-center items-center">
-      <mat-progress-spinner mode="indeterminate"></mat-progress-spinner>
-    </div>
-  }
-  <!--  TASKS -->
-  <div class="tasksWrap" id="subcategories"
-    cdkDropList
-    [cdkDropListData]="(activeCtg$ | async)?.subcategories"
-    (cdkDropListDropped)="dropSubcategory($event)">
-    <mat-accordion multi cdkDropListGroup>
-      @for (subcategory of (activeCtg$ | async)?.subcategories; track subcategory) {
-        <div cdkDrag [cdkDragData]="subcategory">
-          <mat-expansion-panel expanded="true" class="subcategory">
-            <mat-expansion-panel-header>
-              <mat-panel-title>
-                <div class="flex flex-row items-center">
-                  <span class="mr">{{subcategory.name}}</span>
-                  <i>{{getEstimatedCapacityTooltip(subcategory.tasks)}}</i>
-                  @if (getTasksEstimatedDuration(subcategory.tasks) > estimatedCapacityInHrs) {
-                    <mat-icon class="warning-icon"
-                      [matTooltip]="'Estimated duration (' + getTasksEstimatedDuration(subcategory.tasks) + ' hrs) is greater than ' + estimatedCapacityInHrs.toString() + ' hours'"
-                    >warning</mat-icon>
-                  }
-                  <mat-icon class="m-1 medium-icon size17" (click)="editSubcategory(subcategory)">edit</mat-icon>
-                  <mat-icon class="m-2 medium-icon" (click)="deleteSubcategory(subcategory.id)">delete_outline</mat-icon>
-                </div>
-              </mat-panel-title>
-            </mat-expansion-panel-header>
-            <button mat-mini-fab color="accent" (click)="addTask(subcategory.id)" class="toprightBtn">
-              <mat-icon>add</mat-icon>
+    <!-- ============ BOARD ============ -->
+    <main class="board">
+
+      <!-- categories — horizontal pill row -->
+      <div class="cats" [style.opacity]="areTasksLoading ? 0 : 1">
+        @for (category of (unit$ | async)?.categories || []; track category) {
+          @if ((activeCtg$ | async) === category || category.isVisible) {
+            <button class="cat"
+              [class.is-active]="(activeCtg$ | async) === category"
+              (click)="activeCtg$.next(category)"
+              (dblclick)="editCategory(category.id)">
+              <span class="cat__name">{{ category.name }}</span>
+              <span class="cat__count">{{ categoryProgress(category).done }}/{{ categoryProgress(category).total }}</span>
+              <span class="cat__bar"><i [style.width.%]="categoryProgress(category).percent"></i></span>
+              <mat-icon class="cat__close" (click)="$event.stopPropagation(); deleteCategory(category.id)">close</mat-icon>
             </button>
-            <div class="tasks-list space-y-2" id="tasks"
-              cdkDropList
-              cdkDropListOrientation="vertical"
-              cdkDropListLockAxis="y"
-              [cdkDropListData]="subcategory.tasks"
-              [cdkDropListEnterPredicate]="tasksDropListEnterPredicate(subcategory.id)"
-              (cdkDropListDropped)="dropTask($event, subcategory.id)">
-              @for (task of subcategory.tasks; track task) {
-                <div cdkDrag
-                  cdkDragLockAxis="y"
-                  [cdkDragData]="task">
-                  <div class="flex flex-row flex-wrap taskWrap">
-                    <div class="task flex flex-row flex-wrap items-center">
-                      <mat-checkbox class="fullwidth taskTxt" [checked]="task.isChecked"
-                        (change)="taskCheckedStateChanged(task.id)"
-                        [matTooltip]="task.text.length >= maxTaskCharachters ? task.text : ''">
-                        <div [class.line-through]="task.isChecked" >{{task.text}}</div>
-                      </mat-checkbox>
-                      <div [ngClass]="{'faded': task.text.length >= maxTaskCharachters}"></div>
-                      <mat-icon class="topright edit" (click)="editTask(subcategory.id, task)">edit</mat-icon>
-                      <mat-icon class="topright delete" (click)="deleteTask(task)">close</mat-icon>
-                    </div>
-                    @if (task.isRepeatable && task.timesToRepeat > 0) {
-                      <div class="right repeatable-text flex flex-row items-center justify-center">
-                        {{'(' + task.timesToRepeat + ' left) - ' + ((task.goalRepeatCount-task.timesToRepeat)/ task.goalRepeatCount | percent)}}
-                      </div>
-                    }
-                    @for (tag of (tags$ | async)
-                      | filterBy: 'taskId' : task.id : false
-                      | filterBy: 'subcategoryId' : subcategory.id : true; track tag) {
-                      <div class="tag flex flex-row items-center">
-                        <div class="flex flex-row items-center">
-                          <div [matTooltip]="tag.text || ''" (click)="changeActiveCategory(tag.categoryId)">
-                            <mat-icon class="tag_icon" [style.color]="tag.colorHex">sell</mat-icon>
-                          </div>
-                          <div class="tag-txt"
-                            [style.background-color]="tag.colorHex"
-                            [style.color]="tag.textColorHex"
-                            (click)="changeActiveCategory(tag.categoryId)">
-                            {{tag.text}}
-                          </div>
-                        </div>
-                      </div>
-                    }
-                  </div>
-                </div>
-              }
-            </div>
-          </mat-expansion-panel>
-        </div>
-      }
-      @if (!(activeCtg$ | async) || (activeCtg$ | async).subcategories.length === 0) {
-        <div class="flex flex-row justify-evenly items-center" >
-          <h3> You don't have any subcategory </h3>
-          <button class="m-1" mat-mini-fab [disabled]="!(activeCtg$ | async)" (click)="addSubcategory()">
-            <mat-icon>add</mat-icon>
+          }
+        }
+        @if (!(unit$ | async)?.categories || (unit$ | async)?.categories?.length === 0) {
+          <p class="cats__empty">Start from adding a new category</p>
+        }
+        <button class="cat cat--add" (click)="addCategory()">
+          <mat-icon>add</mat-icon> New category
+        </button>
+      </div>
+
+      <!-- board header -->
+      @if (activeCtg$ | async; as active) {
+        <div class="board__head">
+          <h2>{{ active.name }}</h2>
+          <span class="board__meta">
+            {{ active.subcategories.length }} {{ active.subcategories.length === 1 ? 'section' : 'sections' }}
+            · {{ categoryProgress(active).done }} of {{ categoryProgress(active).total }} done
+          </span>
+
+          <button class="btn-primary" (click)="addSubcategory()">
+            <mat-icon>add</mat-icon> New section
           </button>
         </div>
       }
-    </mat-accordion>
-    <button [style.opacity]="areTasksLoading ? 0 : 1" matTooltip="Add subcategory" class="rightBtn" color="primary" mat-fab [disabled]="!(activeCtg$ | async)" (click)="addSubcategory()">
-      <mat-icon>add</mat-icon>
-    </button>
-  </div>
-  <!--  TIMER & STATISTICS-->
-  <div class="flex flex-col childContainer">
-    <app-timer #timer></app-timer>
-    <app-statistics #stat [activeCtg]="activeCtg$ | async"></app-statistics>
+
+      <!-- sections -->
+      <div class="sections" id="subcategories"
+        cdkDropList
+        [cdkDropListData]="(activeCtg$ | async)?.subcategories"
+        (cdkDropListDropped)="dropSubcategory($event)">
+
+        @if (areTasksLoading && showAnotherBackground) {
+          <div class="spinner-wrap task-spinner flex justify-center items-center">
+            <mat-progress-spinner mode="indeterminate"></mat-progress-spinner>
+          </div>
+        }
+
+        <mat-accordion multi cdkDropListGroup>
+          @for (subcategory of (activeCtg$ | async)?.subcategories; track subcategory) {
+            <div cdkDrag [cdkDragData]="subcategory">
+              <mat-expansion-panel expanded="true" class="section">
+                <mat-expansion-panel-header>
+                  <mat-panel-title>
+                    <div class="section__head">
+                      <mat-icon class="section__grip" cdkDragHandle>drag_indicator</mat-icon>
+
+                      <span class="pgring">
+                        <svg viewBox="0 0 32 32" aria-hidden="true">
+                          <circle class="pgring__track" cx="16" cy="16" r="13"></circle>
+                          <circle class="pgring__arc" cx="16" cy="16" r="13" pathLength="100"
+                            [style.stroke-dasharray]="progressOf(subcategory.tasks).percent + ' 100'"></circle>
+                        </svg>
+                        <span class="pgring__label">{{ progressOf(subcategory.tasks).done }}/{{ progressOf(subcategory.tasks).total }}</span>
+                      </span>
+
+                      <span class="section__title">{{ subcategory.name }}</span>
+
+                      @if (getTasksEstimatedDuration(subcategory.tasks) > 0) {
+                        <span class="chip" matTooltip="Hours left / total estimated hours for this section">
+                          {{ getTasksLeftDuration(subcategory.tasks) }} h / {{ getTasksEstimatedDuration(subcategory.tasks) }} h
+                        </span>
+                      }
+
+                      <span class="section__actions">
+                        <button class="icon-btn" (click)="$event.stopPropagation(); editSubcategory(subcategory)">
+                          <mat-icon>edit</mat-icon>
+                        </button>
+                        <button class="icon-btn" (click)="$event.stopPropagation(); deleteSubcategory(subcategory.id)">
+                          <mat-icon>delete_outline</mat-icon>
+                        </button>
+                      </span>
+                    </div>
+                  </mat-panel-title>
+                </mat-expansion-panel-header>
+
+                <div class="tasks" id="tasks"
+                  [class.tasks--empty]="!subcategory.tasks.length"
+                  cdkDropList
+                  cdkDropListOrientation="vertical"
+                  cdkDropListLockAxis="y"
+                  [cdkDropListData]="subcategory.tasks"
+                  [cdkDropListEnterPredicate]="tasksDropListEnterPredicate(subcategory.id)"
+                  (cdkDropListDropped)="dropTask($event, subcategory.id)">
+
+                  @for (task of subcategory.tasks; track task) {
+                    <div cdkDrag cdkDragLockAxis="y" [cdkDragData]="task"
+                      class="task" [class.task--done]="task.isChecked"
+                      [class.task--timing]="(sessions.session$ | async)?.taskId === task.id">
+                      <mat-checkbox class="task__check"
+                        [checked]="task.isChecked"
+                        (change)="taskCheckedStateChanged(task.id)"></mat-checkbox>
+
+                      <div class="task__body">
+                        <span class="task__text"
+                          [class.line-through]="task.isChecked"
+                          [matTooltip]="task.text.length >= maxTaskCharachters ? task.text : ''">{{ task.text }}</span>
+
+                        @for (tag of (tags$ | async)
+                          | filterBy: 'taskId' : task.id : false
+                          | filterBy: 'subcategoryId' : subcategory.id : true; track tag) {
+                          <button class="tag"
+                            [style.--tag]="tag.colorHex || null"
+                            [matTooltip]="categoryName(tag.categoryId) + ' / ' + tag.text"
+                            (click)="changeActiveCategory(tag.categoryId)">
+                            <mat-icon class="tag__icon">sell</mat-icon>
+                            <span class="tag__txt">
+                              <span class="tag__ctg">{{ categoryName(tag.categoryId) }}</span> / {{ tag.text }}
+                            </span>
+                          </button>
+                        }
+
+                        @if (task.isRepeatable && task.timesToRepeat > 0) {
+                          <span class="pill-progress"
+                            [matTooltip]="task.timesToRepeat + ' of ' + task.goalRepeatCount + ' left'">
+                            {{ task.timesToRepeat }} left
+                            <i><b [style.width.%]="(task.goalRepeatCount - task.timesToRepeat) / task.goalRepeatCount * 100"></b></i>
+                            {{ (task.goalRepeatCount - task.timesToRepeat) / task.goalRepeatCount | percent }}
+                          </span>
+                        }
+
+                        @if (task.actualDurationSeconds > 0) {
+                          <span class="pill-time"
+                            [class.pill-time--over]="task.executionDuration && task.actualDurationSeconds > task.executionDuration * 3600"
+                            [matTooltip]="'Time spent' + (task.executionDuration ? ' / estimate' : '')">
+                            <mat-icon>timelapse</mat-icon>
+                            {{ formatDuration(task.actualDurationSeconds) }}
+                            @if (task.executionDuration) {
+                              <span class="pill-time__est">/ {{ formatDuration(task.executionDuration * 3600) }}</span>
+                            }
+                          </span>
+                        }
+                      </div>
+
+                      <div class="task__actions">
+                        @if (task.executionDuration > 0 && !task.isChecked) {
+                          <button class="icon-btn icon-btn--session"
+                            [matTooltip]="(sessions.session$ | async)?.taskId === task.id ? 'Session running' : 'Start session'"
+                            (click)="startTaskSession(task)">
+                            <mat-icon>{{ (sessions.session$ | async)?.taskId === task.id ? 'timelapse' : 'play_arrow' }}</mat-icon>
+                          </button>
+                        }
+                        <button class="icon-btn" (click)="editTask(subcategory.id, task)"><mat-icon>edit</mat-icon></button>
+                        <button class="icon-btn" (click)="deleteTask(task)"><mat-icon>close</mat-icon></button>
+                      </div>
+                    </div>
+                  }
+                  @if (!subcategory.tasks.length) {
+                    <div class="tasks__empty-hint">No tasks yet — drag one here.</div>
+                  }
+                </div>
+
+                <button class="quick-add" (click)="addTask(subcategory.id)">
+                  <span class="quick-add__plus"><mat-icon>add</mat-icon></span> Add a task
+                </button>
+              </mat-expansion-panel>
+            </div>
+          }
+
+          @if (!(activeCtg$ | async) || (activeCtg$ | async).subcategories.length === 0) {
+            <div class="sections__empty">
+              <p>No sections yet — add one to start planning.</p>
+              <button class="btn-primary" [disabled]="!(activeCtg$ | async)" (click)="addSubcategory()">
+                <mat-icon>add</mat-icon> New section
+              </button>
+            </div>
+          }
+        </mat-accordion>
+
+        @if ((activeCtg$ | async)?.subcategories?.length) {
+          <button class="add-section" (click)="addSubcategory()">
+            <mat-icon>add</mat-icon> Add section
+          </button>
+        }
+      </div>
+    </main>
+
+    <!-- ============ INSIGHTS ============ -->
+    <aside class="side">
+      <app-timer #timer></app-timer>
+      <app-task-session (finished)="onSessionFinished($event)"></app-task-session>
+      <app-statistics #stat
+        [activeCtg]="activeCtg$ | async"
+        [repeatTasks]="repeatTasks$ | async"
+        [doneRegularCount]="doneRegularCount$ | async"></app-statistics>
+    </aside>
   </div>
 
-</div>
+  <app-task-session class="session-bar" variant="bar" (finished)="onSessionFinished($event)"></app-task-session>
 
-<mat-divider></mat-divider>
-<div class="footer flex flex-row justify-end items-center" [style.margin-right]="'10%'" [style.margin-top]="'10px'">
-  {{'Ⓒ IKitsera   -   2024'}}
+  <div class="footer">Ⓒ IKitsera — {{ year }}</div>
 </div>

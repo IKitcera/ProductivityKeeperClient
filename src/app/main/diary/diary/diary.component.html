@@ -1,22 +1,22 @@
 @let diaryViewConf = diaryViewConfig();
-<div class="container"
-     [style.minHeight]="'calc(100vh - 63px)'"
-     [style.background-image]="diaryViewConf.backgroundImage"
-     [style.--textColor]="diaryViewConf.textColor"
-     [style.--mutedTextColor]="diaryViewConf.mutedTextColor"
-     [style.--maxMutedTextColor]="diaryViewConf.maxMutedTextColor"
-  >
+<div class="container" [style.--mood]="diaryViewConf.accentColor">
+  <div class="mood-glow" [style.background]="diaryViewConf.backgroundImage" aria-hidden="true"></div>
 
   <div class="header h-fit">
     <span class="title">Diary</span>
-    <button mat-icon-button color="accent" (click)="editDiaryRecord()">
+    <button class="add-btn" (click)="editDiaryRecord()">
       <mat-icon>add</mat-icon>
     </button>
   </div>
+
   <div class="records-container flex-1 min-h-0">
     @if (!items()?.length) {
-      <div class="flex items-center justify-center h-full text-lg" [style.--textColor]="diaryViewConf.textColor">
-        No diary records yet. Click the <mat-icon>add</mat-icon> button to create your first entry!
+      <div class="empty-state">
+        <mat-icon>menu_book</mat-icon>
+        <p>No entries yet</p>
+        <button class="empty-cta" (click)="editDiaryRecord()">
+          <mat-icon>add</mat-icon> New entry
+        </button>
       </div>
     }
     @for (item of items(); track item.id) {
@@ -54,7 +54,7 @@
                 </button>
               </mat-menu>
             </div>
-            <div class="short-content-preview"><div [innerHTML]=" item.contentPreview"></div></div>
+            <div class="short-content-preview" [innerHTML]="item.contentPreview"></div>
             <div class="record-date">
               {{ item.updatedAt | date:'medium' }}
             </div>
@@ -64,13 +64,17 @@
     }
   </div>
 
-
-  <mat-button-toggle-group class="gradient-container flex-none mt-auto" [value]="diaryViewConfig" (change)="onGradientChange($event.value)">
-    @for (gradient of gradients; track $index) {
-      <mat-button-toggle class="gradient" [style.background-image]="gradient.backgroundImage" [value]="gradient">
-        <div class="gradient-name">{{ gradient.name }}</div>
-      </mat-button-toggle>
-    }
-  </mat-button-toggle-group>
+  <div class="mood-picker flex-none mt-auto">
+    <div class="mood-picker__label">Mood</div>
+    <mat-button-toggle-group class="gradient-container"
+      [value]="diaryViewConf" (change)="onGradientChange($event.value)">
+      @for (gradient of gradients; track $index) {
+        <mat-button-toggle class="gradient"
+          [style.background-image]="gradient.backgroundImage"
+          [value]="gradient">
+          <div class="gradient-name">{{ gradient.name }}</div>
+        </mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+  </div>
 </div>
-

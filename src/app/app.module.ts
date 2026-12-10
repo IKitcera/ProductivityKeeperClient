@@ -20,11 +20,13 @@ import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromD
 import {MatFormFieldModule} from "@angular/material/form-field";
 import {FormsModule} from "@angular/forms";
 import {MatInputModule} from "@angular/material/input";
-import {MatDialogModule} from "@angular/material/dialog";
+import {MAT_DIALOG_DEFAULT_OPTIONS, MatDialogModule} from "@angular/material/dialog";
 import {SingleInputDialogComponent} from './common-components/single-input-dialog/single-input-dialog.component';
 import {MatTooltipModule} from "@angular/material/tooltip";
 import {StatisticsComponent} from './main/statistics/statistics.component';
 import {TimerComponent} from './main/timer/timer.component';
+import {TimerFaceComponent} from './common-components/timer-face/timer-face.component';
+import {TaskSessionComponent} from './main/timer/task-session/task-session.component';
 import {ErrorInterceptor} from "./core/services/error-interceptor";
 import {EditTimerDialogComponent} from './main/timer/edit-timer-dialog/edit-timer-dialog.component';
 import {MatSelectModule} from "@angular/material/select";
@@ -66,6 +68,12 @@ import {DiaryViewConfigState, initialDiaryViewConfig} from "./main/diary/diary/s
 import {diaryViewConfigReducer} from "./main/diary/diary/store/diary-view-config.reducer";
 import { localStorageSync } from 'ngrx-store-localstorage';
 import { ActionReducer, MetaReducer } from '@ngrx/store';
+import {TrajectoryComponent} from "./main/trajectory/trajectory.component";
+import {TRAJECTORY_PATH} from "./main/trajectory/trajectory.config";
+import {ForestComponent} from "./common-components/forest/forest.component";
+import {FocusComponent} from "./main/focus/focus.component";
+import {FocusPillComponent} from "./common-components/focus-pill/focus-pill.component";
+import {FOCUS_PATH} from "./core/services/focus/focus.models";
 
 const routes: Routes = [
   {path: '', component: TaskListComponent, canActivate: [AuthGuard]},
@@ -74,6 +82,8 @@ const routes: Routes = [
   {path: 'settings', component: SettingsComponent, canActivate: [AuthGuard]},
   {path: 'analytics', component: AnalyticsComponent, canActivate: [AuthGuard]},
   {path: 'diary', component: DiaryComponent, canActivate: [AuthGuard]},
+  {path: TRAJECTORY_PATH, component: TrajectoryComponent},
+  {path: FOCUS_PATH, component: FocusComponent, canActivate: [AuthGuard]},
   {path: '**', component: NotFoundError},  // Wildcard route for a 404 page
 ];
 
@@ -97,6 +107,8 @@ const metaReducers: Array<MetaReducer<any, any>> = [localStorageSyncReducer];
         SingleInputDialogComponent,
         StatisticsComponent,
         TimerComponent,
+        TimerFaceComponent,
+        TaskSessionComponent,
         EditTimerDialogComponent,
         EditTaskDialogComponent,
         SettingsComponent,
@@ -119,7 +131,7 @@ const metaReducers: Array<MetaReducer<any, any>> = [localStorageSyncReducer];
         JwtModule.forRoot({
             config: {
                 tokenGetter: tokenGetter,
-                allowedDomains: ['localhost:65070', 'localhost:44398']
+                allowedDomains: [new URL(Config.apiUrl).host, 'localhost:44398']
             }
         }),
         MatButtonModule,
@@ -151,6 +163,8 @@ const metaReducers: Array<MetaReducer<any, any>> = [localStorageSyncReducer];
         StoreModule.forRoot({
           diaryConfig: diaryViewConfigReducer
         }, { metaReducers }),
+        ForestComponent,
+        FocusPillComponent,
     ], providers: [
         AuthGuard,
         HttpClient,
@@ -163,6 +177,7 @@ const metaReducers: Array<MetaReducer<any, any>> = [localStorageSyncReducer];
         DialogService,
         NotificationsService,
         DiaryService,
+        { provide: MAT_DIALOG_DEFAULT_OPTIONS, useValue: { panelClass: 'app-dialog' } },
         { provide: HTTP_INTERCEPTORS, useClass: ErrorInterceptor, multi: true },
         { provide: 'API_URL', useValue: Config.apiUrl },
         { provide: LOCALE_ID, useValue: 'en-CA' },

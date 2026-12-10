@@ -1,0 +1,357 @@
+<canvas #leafCanvas class="tj-canvas" aria-hidden="true"></canvas>
+<div class="tj-mesh" aria-hidden="true">
+  <span class="tj-mesh__blob tj-mesh__blob--1"></span>
+  <span class="tj-mesh__blob tj-mesh__blob--2"></span>
+  <span class="tj-mesh__blob tj-mesh__blob--3"></span>
+</div>
+<div class="tj-grain" aria-hidden="true"></div>
+
+<main class="tj">
+  <header class="tj__head">
+    <h1 class="tj__title">{{ label }}</h1>
+    <p class="tj__sub">Одна велика річ на осінь, не три. Короткий горизонт — далі побачимо, куди він веде.</p>
+
+    <div class="tj__progress">
+      <div class="tj__bar">
+        <div class="tj__bar-fill" [style.transform]="'scaleX(' + percent() / 100 + ')'"></div>
+      </div>
+      <div class="tj__progress-meta">
+        <span class="tj__count">
+          {{ doneCount() }}/{{ total() }}
+          @if (pendingGoals().length) {
+            <span class="tj__ahead">+{{ pendingGoals().length }} попереду</span>
+          }
+        </span>
+        <span class="tj__pct">{{ percent() }}%</span>
+      </div>
+    </div>
+  </header>
+
+  <app-forest
+    class="tj-forest"
+    [plants]="forestPlants()"
+    [glowCount]="doneGoalsCount()"
+    [infraCount]="doneGoalsCount()"
+    theme="autumn"
+    caption="Ліс осені"
+    persistKey="trajectory"
+    [height]="210"
+    (plantClick)="onForestPlant($event)"
+  />
+
+  <!-- ───────────────── GOALS ───────────────── -->
+  <section class="tj-section">
+    <div class="tj-section__head">
+      <h2 class="tj-section__title">Цілі</h2>
+      <span class="tj-section__meta">що маю закрити</span>
+    </div>
+
+    <ul class="tj__list">
+      @for (g of sortedGoals(); track trackById($index, g); let i = $index) {
+        <li
+          class="tj-card"
+          [id]="'tjg-' + g.id"
+          [class.tj-card--done]="g.done"
+          [class.tj-card--future]="isPending(g.startsOn)"
+          [class.tj-card--flash]="flashId() === g.id"
+          [class.tj-card--celebrate]="celebrateId() === g.id"
+          [style.animation-delay.ms]="i * 55"
+          #card
+          (pointermove)="tilt($event, card)"
+          (pointerleave)="resetTilt(card)"
+        >
+          <button
+            type="button"
+            class="tj-check"
+            #check
+            [disabled]="isPending(g.startsOn)"
+            [attr.aria-pressed]="g.done"
+            [attr.aria-label]="(g.done ? 'Зняти позначку: ' : 'Позначити виконаним: ') + g.title"
+            (click)="toggle(g.id, check)"
+          >
+            <svg viewBox="0 0 24 24" class="tj-check__tick" aria-hidden="true">
+              <path d="M5 13l4 4L19 7" />
+            </svg>
+          </button>
+
+          <div class="tj-card__body">
+            @if (editingId() === g.id) {
+              <input
+                class="tj-card__edit"
+                [ngModel]="draftTitle()"
+                (ngModelChange)="draftTitle.set($event)"
+                (keydown.enter)="commitEdit()"
+                (keydown.escape)="cancelEdit()"
+                (blur)="commitEdit()"
+                autofocus
+              />
+            } @else {
+              <span class="tj-card__title" (dblclick)="startEdit(g)">{{ g.title }}</span>
+            }
+
+            @if (isPending(g.startsOn) || g.deadline) {
+              <div class="tj-card__meta">
+                @if (isPending(g.startsOn)) {
+                  <span class="tj-startbadge">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z" /></svg>
+                    {{ startsLabel(g.startsOn) }}
+                  </span>
+                }
+                @if (g.deadline) {
+                  <span
+                    class="tj-chip"
+                    [class.tj-chip--warn]="(daysLeft(g.deadline) ?? 99) <= 3"
+                    [class.tj-chip--over]="(daysLeft(g.deadline) ?? 0) < 0"
+                  >
+                    {{ deadlineLabel(g.deadline) }}
+                  </span>
+                }
+              </div>
+            }
+
+            <textarea
+              class="tj-card__note"
+              rows="1"
+              placeholder="нотатка…"
+              [ngModel]="g.note"
+              (ngModelChange)="setNote(g.id, $event)"
+            ></textarea>
+          </div>
+
+          <div class="tj-card__actions">
+            <button
+              type="button"
+              class="tj-icon tj-date-btn"
+              [class.is-set]="!!g.startsOn"
+              (click)="openCal('goal', g.id, 'startsOn', $event)"
+              aria-label="Дата старту"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+            </button>
+            <button
+              type="button"
+              class="tj-icon tj-date-btn"
+              [class.is-set]="!!g.deadline"
+              (click)="openCal('goal', g.id, 'deadline', $event)"
+              aria-label="Дедлайн"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2" />
+                <path d="M3 10h18M8 3v4M16 3v4" />
+              </svg>
+            </button>
+            <button type="button" class="tj-icon" (click)="startEdit(g)" aria-label="Редагувати">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16v4z" /></svg>
+            </button>
+            <button type="button" class="tj-icon tj-icon--danger" (click)="remove(g.id)" aria-label="Видалити">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+
+    <form class="tj-add" (submit)="$event.preventDefault(); add()">
+      <input
+        class="tj-add__input"
+        placeholder="Додати ціль…"
+        [ngModel]="newTitle()"
+        (ngModelChange)="newTitle.set($event)"
+        name="newGoal"
+      />
+      <button type="submit" class="tj-add__btn" [disabled]="!newTitle().trim()">Додати</button>
+    </form>
+  </section>
+
+  <!-- ───────────────── HABITS ───────────────── -->
+  <section class="tj-section">
+    <div class="tj-section__head">
+      <h2 class="tj-section__title">Звички</h2>
+      <span class="tj-section__meta">
+        сьогодні {{ habitsDoneToday() }}/{{ habitsTotal() }}
+        @if (pendingHabits().length) {
+          · +{{ pendingHabits().length }} заплановані
+        }
+      </span>
+    </div>
+
+    <ul class="tj__list">
+      @for (h of sortedHabits(); track trackByHabit($index, h); let i = $index) {
+        <li
+          class="tj-habit"
+          [id]="'tjh-' + h.id"
+          [class.tj-habit--done]="habitDoneToday(h)"
+          [class.tj-habit--future]="isPending(h.startsOn)"
+          [class.tj-habit--flash]="flashId() === h.id"
+          [style.animation-delay.ms]="i * 55"
+          #hcard
+          (pointermove)="tilt($event, hcard)"
+          (pointerleave)="resetTilt(hcard)"
+        >
+          <button
+            type="button"
+            class="tj-ring"
+            #hcheck
+            [disabled]="isPending(h.startsOn)"
+            [attr.aria-pressed]="habitDoneToday(h)"
+            [attr.aria-label]="(habitDoneToday(h) ? 'Зняти відмітку за сьогодні: ' : 'Відмітити за сьогодні: ') + h.title"
+            (click)="toggleHabitToday(h, hcheck)"
+          >
+            <svg viewBox="0 0 24 24" class="tj-ring__tick" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>
+          </button>
+
+          <div class="tj-habit__body">
+            @if (editingHabitId() === h.id) {
+              <input
+                class="tj-card__edit"
+                [ngModel]="draftHabitTitle()"
+                (ngModelChange)="draftHabitTitle.set($event)"
+                (keydown.enter)="commitEditHabit()"
+                (keydown.escape)="cancelEditHabit()"
+                (blur)="commitEditHabit()"
+                autofocus
+              />
+            } @else {
+              <span class="tj-habit__title" (dblclick)="startEditHabit(h)">{{ h.title }}</span>
+            }
+
+            <div class="tj-habit__meta">
+              <button
+                type="button"
+                class="tj-freq"
+                (click)="cycleHabitFreq(h)"
+                [attr.aria-label]="'Частота: ' + habitFreqLabel(h) + '. Натисни, щоб змінити'"
+              >
+                {{ habitFreqLabel(h) }}
+              </button>
+
+              @if (isPending(h.startsOn)) {
+                <span class="tj-startbadge">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z" /></svg>
+                  {{ startsLabel(h.startsOn) }}
+                </span>
+              } @else {
+                <span class="tj-weekcount" [class.is-hit]="habitWeekCount(h) >= h.perWeek">
+                  {{ habitWeekCount(h) }}/{{ habitTarget(h) }} цього тижня
+                </span>
+                @if (habitStreak(h)) {
+                  <span class="tj-streak">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 2c1 4 5 5 5 9a5 5 0 0 1-10 0c0-1 .3-2 1-3 .5 2 2 2 2 2 .6-3-1-6 2-9z" />
+                    </svg>
+                    {{ habitStreakLabel(h) }}
+                  </span>
+                }
+              }
+            </div>
+
+            @if (!isPending(h.startsOn)) {
+              <div
+                class="tj-strip"
+                role="img"
+                [style.--tj-n]="habitStripLen(h)"
+                [attr.aria-label]="habitStripLabel(h)"
+              >
+                @for (d of habitDays(h); track d.iso) {
+                  <button
+                    type="button"
+                    class="tj-strip__cell"
+                    [class.is-done]="d.done"
+                    [class.is-today]="d.today"
+                    [class.is-weekend]="d.weekend"
+                    [attr.aria-label]="d.iso + (d.done ? ': зроблено' : '')"
+                    (click)="toggleHabitDay(h, d.iso)"
+                  ></button>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="tj-card__actions">
+            <button
+              type="button"
+              class="tj-icon tj-date-btn"
+              [class.is-set]="!!h.startsOn"
+              (click)="openCal('habit', h.id, 'startsOn', $event)"
+              aria-label="Дата старту"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+            </button>
+            <button type="button" class="tj-icon" (click)="startEditHabit(h)" aria-label="Редагувати">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16v4z" /></svg>
+            </button>
+            <button type="button" class="tj-icon tj-icon--danger" (click)="removeHabit(h.id)" aria-label="Видалити">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+
+    <form class="tj-add" (submit)="$event.preventDefault(); addHabit()">
+      <input
+        class="tj-add__input"
+        placeholder="Додати звичку…"
+        [ngModel]="newHabitTitle()"
+        (ngModelChange)="newHabitTitle.set($event)"
+        name="newHabit"
+      />
+      <button type="submit" class="tj-add__btn" [disabled]="!newHabitTitle().trim()">Додати</button>
+    </form>
+  </section>
+</main>
+
+<!-- ───────────────── date picker ───────────────── -->
+@if (calTarget()) {
+  <div class="tj-cal-scrim" (click)="closeCal()"></div>
+  <div
+    class="tj-cal"
+    role="dialog"
+    aria-label="Вибір дати"
+    [style.left.px]="calPos().left"
+    [style.top.px]="calPos().top"
+  >
+    @if (calIsGoal()) {
+      <div class="tj-cal__tabs">
+        <button type="button" [class.is-active]="calField() === 'startsOn'" (click)="setCalField('startsOn')">Старт</button>
+        <button type="button" [class.is-active]="calField() === 'deadline'" (click)="setCalField('deadline')">Дедлайн</button>
+      </div>
+    } @else {
+      <div class="tj-cal__title">Дата старту</div>
+    }
+
+    <div class="tj-cal__head">
+      <button type="button" class="tj-cal__nav" (click)="calShiftMonth(-1)" aria-label="Попередній місяць">‹</button>
+      <span class="tj-cal__label">{{ calMonthLabel() }}</span>
+      <button type="button" class="tj-cal__nav" (click)="calShiftMonth(1)" aria-label="Наступний місяць">›</button>
+    </div>
+
+    <div class="tj-cal__dow">
+      @for (w of DOW; track w) {
+        <span>{{ w }}</span>
+      }
+    </div>
+
+    <div class="tj-cal__grid">
+      @for (week of calGrid(); track $index) {
+        @for (cell of week; track cell.iso) {
+          <button
+            type="button"
+            class="tj-cal__day"
+            [class.is-out]="!cell.inMonth"
+            [class.is-today]="cell.isToday"
+            [class.is-selected]="cell.isSelected"
+            (click)="pickDate(cell.iso)"
+          >
+            {{ cell.day }}
+          </button>
+        }
+      }
+    </div>
+
+    <div class="tj-cal__foot">
+      <button type="button" (click)="calGoToToday()">Сьогодні</button>
+      <button type="button" [disabled]="!calSelected()" (click)="calClear()">Прибрати</button>
+    </div>
+  </div>
+}

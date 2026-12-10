@@ -1,0 +1,973 @@
+:host {
+  --tj-bg: #17110c;
+  --tj-bg-2: #1f160f;
+  --tj-ink: #f3e7d6;
+  --tj-ink-dim: #b39a7d;
+  --tj-rust: #b5451b;
+  --tj-amber: #d98324;
+  --tj-gold: #c9a24a;
+  --tj-bordo: #5e1f28;
+  --tj-line: rgba(217, 131, 36, 0.16);
+  --tj-card: rgba(38, 27, 19, 0.66);
+
+  display: block;
+  position: relative;
+  min-height: calc(100vh - 60px);
+  /* NO `overflow` here. This component is taller than the viewport and the page
+     scrolls the document, not the host; `overflow:hidden`/`clip` on the host then
+     makes Chromium clip the host's own paint to the viewport box, so the
+     background vanishes on scroll. Oversized blobs are clipped by .tj-mesh. */
+  background-color: var(--tj-bg);
+  background-image: radial-gradient(120% 90% at 20% 0%, var(--tj-bg-2), var(--tj-bg) 55%);
+  color: var(--tj-ink);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+/* ---------- background layers (absolute: span the whole host, not the viewport) ---------- */
+
+.tj-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tj-mesh {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden; /* safe here: same box as host, not taller — clips the blobs */
+
+  &__blob {
+    position: absolute;
+    width: 60vw;
+    height: 60vw;
+    max-width: 620px;
+    max-height: 620px;
+    border-radius: 50%;
+    opacity: 0.5;
+    filter: blur(64px);
+    will-change: transform;
+  }
+  &__blob--1 {
+    background: var(--tj-rust);
+    top: 4%;
+    left: 8%;
+    animation: tj-drift-a 26s ease-in-out infinite alternate;
+  }
+  &__blob--2 {
+    background: var(--tj-bordo);
+    bottom: 2%;
+    right: 6%;
+    animation: tj-drift-b 32s ease-in-out infinite alternate;
+  }
+  &__blob--3 {
+    background: var(--tj-amber);
+    top: 34%;
+    right: 26%;
+    opacity: 0.32;
+    animation: tj-drift-c 38s ease-in-out infinite alternate;
+  }
+}
+
+.tj-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-repeat: repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes tj-drift-a {
+  to {
+    transform: translate3d(8vw, 6vh, 0) scale(1.15);
+  }
+}
+@keyframes tj-drift-b {
+  to {
+    transform: translate3d(-7vw, -5vh, 0) scale(1.2);
+  }
+}
+@keyframes tj-drift-c {
+  to {
+    transform: translate3d(-5vw, 8vh, 0) scale(0.85);
+  }
+}
+
+/* ---------- layout ---------- */
+
+.tj {
+  position: relative;
+  z-index: 1;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 20px 96px;
+}
+
+.tj__head {
+  margin-bottom: 34px;
+}
+.tj__title {
+  margin: 0;
+  font-size: clamp(2.2rem, 6vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: linear-gradient(92deg, var(--tj-gold), var(--tj-amber) 45%, var(--tj-rust));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.tj__sub {
+  margin: 10px 0 0;
+  max-width: 46ch;
+  color: var(--tj-ink-dim);
+  line-height: 1.5;
+}
+
+/* ---------- progress ---------- */
+
+.tj__progress {
+  margin-top: 24px;
+}
+.tj__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+.tj__bar-fill {
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--tj-bordo), var(--tj-rust) 40%, var(--tj-amber) 75%, var(--tj-gold));
+  transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tj__progress-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--tj-ink-dim);
+  letter-spacing: 0.06em;
+}
+.tj__pct {
+  color: var(--tj-gold);
+}
+.tj__ahead {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  color: var(--tj-ink-dim);
+  border: 1px dashed rgba(201, 162, 74, 0.4);
+}
+
+.tj-forest {
+  display: block;
+  position: sticky;
+  top: 6px;
+  z-index: 5;
+  margin-top: 26px;
+  border: 1px solid var(--tj-line);
+  border-radius: 16px;
+  overflow: hidden;
+  /* opaque base so the list scrolls cleanly underneath */
+  background: var(--tj-bg);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+}
+
+/* celebration fx layer lives on <body> (outside this component) -> global rules */
+::ng-deep .tj-fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+}
+::ng-deep .tj-fx-bit {
+  position: fixed;
+  display: block;
+  border-radius: 2px;
+  will-change: transform, opacity;
+}
+::ng-deep .tj-fx-ring {
+  position: fixed;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.5px solid #e8c07a;
+  box-shadow: 0 0 18px rgba(232, 192, 122, 0.6);
+  will-change: transform, opacity;
+}
+::ng-deep .tj-fx-flash {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% 42%, rgba(232, 163, 90, 0.4), rgba(181, 69, 27, 0.12) 45%, transparent 70%);
+  will-change: opacity;
+}
+
+@keyframes tj-flash {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(217, 131, 36, 0);
+  }
+  30% {
+    box-shadow: 0 0 0 2px var(--tj-amber), 0 14px 40px -18px rgba(181, 69, 27, 0.7);
+  }
+}
+.tj-card--flash,
+.tj-habit--flash {
+  animation: tj-flash 1.3s ease;
+}
+
+@keyframes tj-celebrate {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(232, 192, 122, 0);
+  }
+  22% {
+    transform: scale(1.035);
+    box-shadow: 0 0 0 3px var(--tj-amber), 0 24px 70px -14px rgba(217, 131, 36, 0.75);
+  }
+  55% {
+    transform: scale(0.994);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(232, 192, 122, 0);
+  }
+}
+.tj-card--celebrate {
+  animation: tj-celebrate 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  z-index: 4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tj-card--celebrate {
+    animation: none;
+  }
+}
+
+/* ---------- list ---------- */
+
+.tj__list {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tj-card {
+  --rx: 0deg;
+  --ry: 0deg;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 14px;
+  padding: 16px 16px 12px;
+  border: 1px solid var(--tj-line);
+  border-radius: 16px;
+  background: var(--tj-card);
+  backdrop-filter: blur(6px);
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  animation: tj-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+.tj-card:hover {
+  border-color: rgba(217, 131, 36, 0.4);
+  box-shadow: 0 14px 40px -18px rgba(181, 69, 27, 0.6);
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-4px);
+}
+.tj-card--done {
+  opacity: 0.62;
+}
+.tj-card--done .tj-card__title {
+  text-decoration: line-through;
+  text-decoration-color: var(--tj-amber);
+}
+
+/* planned items — visible but clearly not active yet */
+.tj-card--future,
+.tj-habit--future {
+  opacity: 0.62;
+  border-style: dashed;
+  border-color: rgba(201, 162, 74, 0.32);
+}
+.tj-card--future:hover,
+.tj-habit--future:hover {
+  opacity: 0.85;
+  box-shadow: none;
+}
+.tj-card--future .tj-check,
+.tj-habit--future .tj-ring {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+@keyframes tj-rise {
+  from {
+    opacity: 0;
+    transform: perspective(900px) translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(900px) translateY(0);
+  }
+}
+
+/* ---------- checkbox ---------- */
+
+.tj-check {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  margin-top: 2px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(217, 131, 36, 0.5);
+  background: rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, border-color 0.2s ease;
+}
+.tj-check:hover {
+  transform: scale(1.08);
+}
+.tj-check:active {
+  transform: scale(0.9);
+}
+.tj-check__tick {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--tj-bg);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 0.25s ease 0.05s;
+}
+.tj-card--done .tj-check {
+  background: linear-gradient(135deg, var(--tj-amber), var(--tj-rust));
+  border-color: var(--tj-amber);
+  transform: scale(1.05);
+}
+.tj-card--done .tj-check__tick {
+  stroke-dashoffset: 0;
+}
+
+.burst-bit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tj-gold);
+  pointer-events: none;
+}
+
+/* ---------- card body ---------- */
+
+.tj-card__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tj-card__title {
+  font-size: 1.02rem;
+  line-height: 1.4;
+  cursor: text;
+}
+.tj-card__edit {
+  font: inherit;
+  font-size: 1.02rem;
+  color: var(--tj-ink);
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--tj-amber);
+  border-radius: 8px;
+  padding: 4px 8px;
+  width: 100%;
+}
+.tj-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tj-card__meta:empty {
+  display: none;
+}
+.tj-card__note {
+  font: inherit;
+  font-size: 0.86rem;
+  color: var(--tj-ink-dim);
+  background: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  padding: 2px 0 2px 8px;
+  resize: none;
+  width: 100%;
+  field-sizing: content;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.tj-card__note:focus {
+  outline: none;
+  color: var(--tj-ink);
+  border-left-color: var(--tj-amber);
+}
+.tj-card__note::placeholder {
+  color: rgba(179, 154, 125, 0.4);
+}
+
+/* ---------- chip ---------- */
+
+.tj-chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--tj-gold);
+  background: rgba(201, 162, 74, 0.12);
+  border: 1px solid rgba(201, 162, 74, 0.3);
+}
+.tj-chip--warn {
+  color: #f0b45f;
+  background: rgba(217, 131, 36, 0.16);
+  border-color: rgba(217, 131, 36, 0.45);
+}
+.tj-chip--over {
+  color: #ff9a8a;
+  background: rgba(94, 31, 40, 0.35);
+  border-color: rgba(181, 69, 27, 0.6);
+}
+
+/* "starts on …" badge for planned goals / habits */
+.tj-startbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px 2px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  color: var(--tj-gold);
+  background: rgba(201, 162, 74, 0.1);
+  border: 1px dashed rgba(201, 162, 74, 0.45);
+}
+.tj-startbadge svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- actions ---------- */
+
+.tj-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.45;
+  transition: opacity 0.2s ease;
+}
+.tj-card:hover .tj-card__actions,
+.tj-card:focus-within .tj-card__actions,
+.tj-habit:hover .tj-card__actions,
+.tj-habit:focus-within .tj-card__actions {
+  opacity: 1;
+}
+.tj-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--tj-ink-dim);
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+.tj-icon svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tj-icon:hover {
+  color: var(--tj-amber);
+  background: rgba(217, 131, 36, 0.12);
+  transform: translateY(-2px);
+}
+.tj-icon--danger:hover {
+  color: #ff9a8a;
+  background: rgba(181, 69, 27, 0.14);
+}
+.tj-date-btn.is-set {
+  color: var(--tj-gold);
+}
+
+/* ---------- add row ---------- */
+
+.tj-add {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+.tj-add__input {
+  flex: 1;
+  font: inherit;
+  color: var(--tj-ink);
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--tj-line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  transition: border-color 0.2s ease;
+}
+.tj-add__input:focus {
+  outline: none;
+  border-color: var(--tj-amber);
+}
+.tj-add__input::placeholder {
+  color: var(--tj-ink-dim);
+}
+.tj-add__btn {
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--tj-bg);
+  background: linear-gradient(135deg, var(--tj-amber), var(--tj-rust));
+  border: none;
+  border-radius: 12px;
+  padding: 0 22px;
+  cursor: pointer;
+  transition: transform 0.18s ease, filter 0.18s ease, opacity 0.18s ease;
+}
+.tj-add__btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+.tj-add__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ---------- sections ---------- */
+
+.tj-section {
+  margin-top: 40px;
+}
+.tj-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--tj-line);
+}
+.tj-section__title {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--tj-gold);
+}
+.tj-section__meta {
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  color: var(--tj-ink-dim);
+}
+
+/* ---------- habit card ---------- */
+
+.tj-habit {
+  --rx: 0deg;
+  --ry: 0deg;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 14px;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--tj-line);
+  border-radius: 16px;
+  background: var(--tj-card);
+  backdrop-filter: blur(6px);
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  animation: tj-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+.tj-habit:hover {
+  border-color: rgba(217, 131, 36, 0.4);
+  box-shadow: 0 14px 40px -18px rgba(181, 69, 27, 0.6);
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-4px);
+}
+
+.tj-habit__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tj-habit__title {
+  font-size: 1.02rem;
+  line-height: 1.35;
+  cursor: text;
+}
+.tj-habit--done .tj-habit__title {
+  color: var(--tj-gold);
+}
+
+/* round today-toggle — a circle, so it reads differently from the square goal check */
+.tj-ring {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(217, 131, 36, 0.5);
+  background: rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, border-color 0.2s ease;
+}
+.tj-ring:hover {
+  transform: scale(1.08);
+}
+.tj-ring:active {
+  transform: scale(0.9);
+}
+.tj-ring__tick {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: var(--tj-bg);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 0.25s ease 0.05s;
+}
+.tj-habit--done .tj-ring {
+  background: linear-gradient(135deg, var(--tj-amber), var(--tj-rust));
+  border-color: var(--tj-amber);
+  transform: scale(1.05);
+}
+.tj-habit--done .tj-ring__tick {
+  stroke-dashoffset: 0;
+}
+
+.tj-habit__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 0.76rem;
+  color: var(--tj-ink-dim);
+}
+.tj-freq {
+  font: inherit;
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  color: var(--tj-ink-dim);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--tj-line);
+  border-radius: 999px;
+  padding: 2px 10px;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+.tj-freq:hover {
+  color: var(--tj-ink);
+  border-color: rgba(217, 131, 36, 0.45);
+  background: rgba(217, 131, 36, 0.1);
+}
+.tj-weekcount.is-hit {
+  color: var(--tj-gold);
+}
+.tj-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--tj-amber);
+  font-weight: 600;
+}
+.tj-streak svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+  filter: drop-shadow(0 0 4px rgba(217, 131, 36, 0.5));
+}
+
+/* check-in strip — grows from the plan start (--tj-n cells), caps at 3 weeks */
+.tj-strip {
+  display: grid;
+  grid-template-columns: repeat(var(--tj-n, 21), minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 2px;
+  /* cap cell size so a 4-day strip shows 4 small squares, not 4 slabs */
+  max-width: calc(var(--tj-n, 21) * 19px);
+}
+.tj-strip__cell {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+.tj-strip__cell.is-weekend {
+  background: rgba(255, 255, 255, 0.035);
+}
+.tj-strip__cell:hover {
+  transform: scale(1.18);
+  background: rgba(217, 131, 36, 0.35);
+}
+.tj-strip__cell.is-done {
+  background: linear-gradient(135deg, var(--tj-amber), var(--tj-rust));
+}
+.tj-strip__cell.is-today {
+  box-shadow: 0 0 0 1.5px var(--tj-gold);
+}
+
+/* ---------- date picker ---------- */
+
+.tj-cal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(10, 6, 3, 0.45);
+  backdrop-filter: blur(2px);
+  animation: tj-fade 0.15s ease both;
+}
+.tj-cal {
+  position: fixed;
+  z-index: 61;
+  width: 264px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(217, 131, 36, 0.28);
+  background: #211711;
+  box-shadow: 0 24px 60px -14px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.4);
+  color: var(--tj-ink);
+  animation: tj-pop 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes tj-fade {
+  from { opacity: 0; }
+}
+@keyframes tj-pop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+}
+.tj-cal__tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+}
+.tj-cal__tabs button {
+  flex: 1;
+  font: inherit;
+  font-size: 0.76rem;
+  letter-spacing: 0.03em;
+  color: var(--tj-ink-dim);
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  padding: 5px 0;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.tj-cal__tabs button.is-active {
+  color: var(--tj-bg);
+  background: linear-gradient(135deg, var(--tj-amber), var(--tj-rust));
+  font-weight: 600;
+}
+.tj-cal__title {
+  margin-bottom: 10px;
+  font-size: 0.76rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tj-gold);
+}
+
+.tj-cal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.tj-cal__label {
+  font-family: var(--font-display, 'Segoe UI'), system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.tj-cal__nav {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tj-ink-dim);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.tj-cal__nav:hover {
+  color: var(--tj-ink);
+  background: rgba(255, 255, 255, 0.08);
+}
+.tj-cal__dow {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: 4px;
+}
+.tj-cal__dow span {
+  text-align: center;
+  font-size: 0.64rem;
+  letter-spacing: 0.04em;
+  color: var(--tj-ink-dim);
+  padding: 2px 0;
+}
+.tj-cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.tj-cal__day {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tj-ink);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
+}
+.tj-cal__day:hover {
+  background: rgba(255, 255, 255, 0.09);
+  transform: scale(1.06);
+}
+.tj-cal__day.is-out {
+  color: rgba(179, 154, 125, 0.35);
+}
+.tj-cal__day.is-today {
+  box-shadow: inset 0 0 0 1px rgba(217, 131, 36, 0.6);
+}
+.tj-cal__day.is-selected {
+  background: linear-gradient(135deg, var(--tj-amber), var(--tj-rust));
+  color: var(--tj-bg);
+  font-weight: 700;
+}
+.tj-cal__foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--tj-line);
+}
+.tj-cal__foot button {
+  font: inherit;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  color: var(--tj-ink-dim);
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  padding: 4px 8px;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.tj-cal__foot button:hover:not(:disabled) {
+  color: var(--tj-ink);
+  background: rgba(255, 255, 255, 0.07);
+}
+.tj-cal__foot button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 560px) {
+  .tj-card,
+  .tj-habit {
+    grid-template-columns: auto 1fr;
+  }
+  .tj-card__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    opacity: 1;
+  }
+  .tj-mesh__blob {
+    filter: blur(44px);
+  }
+}
+
+/* ---------- reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .tj-canvas {
+    display: none;
+  }
+  .tj-mesh__blob {
+    animation: none;
+  }
+  .tj-card,
+  .tj-habit {
+    animation: none;
+    transform: none;
+  }
+  .tj-card:hover,
+  .tj-habit:hover {
+    transform: translateY(-2px);
+  }
+  .tj__bar-fill {
+    transition: none;
+  }
+  .tj-cal {
+    animation: none;
+  }
+  .tj-check,
+  .tj-ring,
+  .tj-icon,
+  .tj-add__btn,
+  .tj-strip__cell {
+    transition: none;
+  }
+}

@@ -3,7 +3,6 @@ import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {MatFormField, MatInput, MatLabel} from "@angular/material/input";
 import {FormsModule} from "@angular/forms";
 import {QuillEditorComponent} from "ngx-quill";
-import {MatButton} from "@angular/material/button";
 import {MatIcon} from "@angular/material/icon";
 import {DiaryService} from "../../../../core/services/diary.service";
 import {take, tap} from "rxjs";
@@ -19,7 +18,6 @@ import {selectDiaryViewConfig} from "../store/diary-view-config.selectors";
     MatInput,
     FormsModule,
     QuillEditorComponent,
-    MatButton,
     MatIcon
   ],
   styleUrls: ['./write-diary-record-dialog.component.scss']

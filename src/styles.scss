@@ -71,3 +71,53 @@ body {
   --mat-checkbox-label-text-size: 14px !important;
   --mat-checkbox-state-layer-size: 25px !important;
 }
+
+/* ── Dialogs ──────────────────────────────────────────────────────────────
+   Default panel class (see MAT_DIALOG_DEFAULT_OPTIONS in app.module.ts) —
+   every mat-dialog gets the app's own surface instead of Material's stock
+   mid-grey card, so a dialog reads like part of this app in every theme. */
+.app-dialog .mat-mdc-dialog-surface {
+  background: var(--mat-dialog-container-background) !important;
+  color: var(--text-general-color);
+  border: 1px solid var(--border-color);
+  border-radius: 16px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 32px 64px -32px rgba(0, 0, 0, 0.55);
+}
+.app-dialog .mdc-dialog__title,
+.app-dialog .mdc-dialog__content {
+  color: var(--text-general-color);
+}
+
+/* ── Select / autocomplete panels ────────────────────────────────────────
+   These are teleported into a CDK overlay attached to <body>, outside any
+   component's own DOM — a component-scoped ::ng-deep can't reach them, so
+   they're themed once, globally, here. Material's own theme mixins set
+   these same tokens on the panel with class-level specificity per theme
+   class; !important is the only thing that reliably wins that without
+   duplicating a selector per theme. */
+.mat-mdc-select-panel {
+  --mat-select-panel-background-color: var(--mat-dialog-container-background) !important;
+  --mat-option-label-text-color: var(--text-general-color) !important;
+  --mat-option-selected-state-label-text-color: var(--primary) !important;
+  --mat-option-selected-state-layer-color: var(--selected-category-item-background) !important;
+  --mat-option-hover-state-layer-color: var(--selected-category-item-background) !important;
+  --mat-option-focus-state-layer-color: var(--selected-category-item-background) !important;
+  border: 1px solid var(--border-color);
+}
+
+/* ── Datetimepicker (landscape + timeInput) ──────────────────────────────
+   The time inputs (2 × 72px + 24px separator) are wider than the landscape
+   header column (~160px), so "23:59" wrapped into a vertical stack. Shrink
+   them so the row fits on one line. The panel lives in a CDK overlay, hence
+   global. */
+.mtx-datetimepicker-content .mtx-time-input-inner {
+  flex-wrap: nowrap;
+}
+.mtx-datetimepicker-content .mtx-time-input {
+  width: 56px;
+  font-size: 28px;
+}
+.mtx-datetimepicker-content .mtx-time-seperator {
+  width: 16px;
+  font-size: 28px;
+}

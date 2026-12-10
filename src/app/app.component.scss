@@ -1,4 +1,5 @@
-@use 'src/app/core/scss/themes';
+/* theme tokens & Material theming are emitted once globally from src/styles.scss;
+   this component only consumes the resulting CSS custom properties */
 
 :host {
   display: block;
@@ -6,35 +7,133 @@
   height: 100%;
 }
 
-nav div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  margin: auto;
-  padding: 0 1rem;
-
-  span {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: end;
-
-    a {
-      padding: 0 0.5rem;
-      border-left: 1px solid gray;
-    }
-  }
-
+nav {
+  position: relative;
+  z-index: 20;
+  font-family: var(--font-sans, sans-serif);
+  color: #fff;
+  /* faint top sheen over the token colour so the bar has depth, not a flat slab */
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 42%),
+    var(--navbar-background);
+  border-bottom: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.55);
 }
 
-nav {
-  font-family: var(--font-sans, sans-serif);
-  font-size: 1.375rem;   /* 22 px — more presence without being loud */
-  font-weight: 400;       /* regular — matches body weight, less heavy */
-  padding-top: 15px;
-  padding-bottom: 15px;
-  color: white;
-  background: var(--navbar-background);
+/* thin accent hairline that finishes the bottom edge and ties the bar to the app accent */
+nav::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  opacity: 0.45;
+  background: rgba(53, 201, 140, 0.5);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent, #35c98c) 60%, transparent) 22%,
+    color-mix(in srgb, var(--accent, #35c98c) 60%, transparent) 78%,
+    transparent
+  );
+}
+
+nav > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1.25rem;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0.7rem 1.25rem;
+}
+
+nav .brand {
+  font-family: var(--font-display, var(--font-sans, sans-serif));
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  color: #fff;
+  padding: 0.3rem 0.15rem;
+  white-space: nowrap;
+  transition: opacity 0.18s ease;
+}
+
+nav .brand:hover {
+  opacity: 0.82;
+}
+
+nav .nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.1rem;
+}
+
+nav .nav-links a {
+  position: relative;
+  padding: 0.42rem 0.78rem;
+  border-radius: 9px;
+  font-size: 0.98rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.66);
+  cursor: pointer;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+nav .nav-links a:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+nav .nav-links a:active {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+nav .nav-links a.is-active {
+  color: #fff;
+}
+
+nav .nav-links a.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0.78rem;
+  right: 0.78rem;
+  bottom: 0.12rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent, #35c98c);
+}
+
+nav .nav-links .logout {
+  margin-left: 0.3rem;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+nav .nav-links .logout:hover {
+  color: #fff;
+  background: rgba(229, 72, 77, 0.2);
+  background: color-mix(in srgb, var(--warn, #e5484d) 24%, transparent);
+}
+
+@media (max-width: 560px) {
+  nav > div {
+    padding: 0.6rem 0.9rem;
+  }
+  nav .brand {
+    font-size: 1.06rem;
+  }
+  nav .nav-links a {
+    padding: 0.4rem 0.58rem;
+    font-size: 0.92rem;
+  }
 }
 
 

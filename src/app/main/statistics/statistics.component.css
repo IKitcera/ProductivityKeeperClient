@@ -1,47 +1,129 @@
-.container{
-  margin-top: 20px;
-  padding: 10px 15px;
+:host { display: block; }
+
+.container {
+  /* `container` is also a Tailwind utility (responsive max-width) — cancel it */
+  max-width: none;
+  width: auto;
+  margin-top: 16px;
+  padding: 14px;
   color: var(--text-general-color);
   background: var(--mat-card-color);
-  border-radius: 5px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
 }
 
-.pl-10{
-  padding-left: 10px;
-}
-
-.chartWrap{
-  height: 350px;
-}
-
-p{font-size: 15px;}
-
-.stat-spinner{
-  width: 100%;
-  height: 100%;
-}
-
-::ng-deep.advanced-pie-legend ::ng-deep.total-label {
-  font-size: 16px;
-  padding-top: 5px;
-}
-
-::ng-deep.advanced-pie-legend .total-value {
-  font-size: 24px;
-}
-
-::ng-deep.advanced-pie-legend .legend-items-container .legend-items .legend-item {
-  font-size: 15px;
-  padding-top: 5px;
-  height: auto;
-}
-
-::ng-deep.advanced-pie-legend .legend-items-container .legend-items .legend-item .item-label {
+.panel-head { margin-bottom: 12px; }
+.panel-head h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
   font-size: 14px;
-  padding-top: 5px;
 }
 
-::ng-deep.advanced-pie-legend .legend-items-container .legend-items .legend-item .item-percent {
-  font-size: 16px;
+/* ---- stat tiles ---- */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.stat {
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: var(--mat-dialog-container-group-background);
+}
+.stat--wide { grid-column: 1 / -1; }
+.stat__n {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 20px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-general-color);
+}
+.stat__l {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--category-item-color);
+}
+.stat--accent .stat__n { color: var(--primary); }
+.stat--done .stat__n { color: var(--accent); }
+
+/* ---- chart ---- */
+.chart { margin-top: 14px; }
+
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--mat-dialog-container-group-background);
+  margin-bottom: 8px;
+}
+.seg__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--category-item-color);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .12s ease, color .12s ease;
+}
+.seg__btn mat-icon { font-size: 14px; width: 14px; height: 14px; }
+.seg__btn:hover:not(.is-on) { color: var(--text-general-color); }
+.seg__btn.is-on {
+  background: var(--mat-card-color);
+  color: var(--text-general-color);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
+.chartWrap { height: 360px; }
+.chartWrap ::ng-deep .ngx-charts { float: none; }
+
+.chart__scale {
+  display: flex;
+  gap: 5px;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.chart__scale button {
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--text-general-color) 16%, transparent);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--category-item-color);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+  transition: color .12s ease, border-color .12s ease;
+}
+.chart__scale button.is-on {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+/* ---- misc kept from before ---- */
+.stat-spinner { width: 100%; height: 100%; }
+
+::ng-deep .advanced-pie-legend .total-value { font-size: 24px; }
+::ng-deep .advanced-pie-legend .legend-items-container .legend-items .legend-item { font-size: 15px; padding-top: 5px; height: auto; }
+::ng-deep .advanced-pie-legend .legend-items-container .legend-items .legend-item .item-label { font-size: 14px; padding-top: 5px; }
+::ng-deep .advanced-pie-legend .legend-items-container .legend-items .legend-item .item-percent { font-size: 16px; }
+
+.stat-forest {
+  display: block;
+  margin: 12px 0 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.stat-forest__hint {
+  margin: -2px 0 10px;
+  font-size: 0.78rem;
+  color: var(--category-item-color);
+  text-align: center;
+}

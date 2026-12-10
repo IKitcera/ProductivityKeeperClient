@@ -30,23 +30,18 @@
 } @else {
   <nav>
     <div>
-      <a [routerLink]="''">Productivity Keeper</a>
-      <span>
-        <a [routerLink]="''">Tasks</a>
+      <a class="brand" [routerLink]="''">Productivity Keeper</a>
+      <span class="nav-links">
         @if (authService.isAuthorized()) {
-          <a [routerLink]="'/analytics'">Analytics</a>
-        }
-        @if (authService.isAuthorized()) {
-          <a [routerLink]="'/diary'">Diary</a>
-        }
-        @if (authService.isAuthorized()) {
-          <a [routerLink]="'/settings'">Settings</a>
-        }
-        @if (!authService.isAuthorized()) {
-          <a>Login</a>
-        }
-        @if (authService.isAuthorized()) {
-          <a (click)="authService.logout()">Logout</a>
+          <a [routerLink]="''" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">Tasks</a>
+          <a [routerLink]="focusPath" routerLinkActive="is-active">{{ focusLabel }}</a>
+          <a [routerLink]="trajectoryPath" routerLinkActive="is-active">{{ trajectoryLabel }}</a>
+          <a [routerLink]="'/analytics'" routerLinkActive="is-active">Analytics</a>
+          <a [routerLink]="'/diary'" routerLinkActive="is-active">Diary</a>
+          <a [routerLink]="'/settings'" routerLinkActive="is-active">Settings</a>
+          <a class="logout" (click)="authService.logout()">Logout</a>
+        } @else {
+          <a [routerLink]="'/login'" routerLinkActive="is-active">Login</a>
         }
       </span>
     </div>
@@ -54,4 +49,8 @@
 }
 
 <router-outlet #router (activate)="routeChanged($event)"></router-outlet>
+
+@if (authService.isAuthorized()) {
+  <app-focus-pill />
+}
 

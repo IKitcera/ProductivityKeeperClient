@@ -1,21 +1,18 @@
-<div class="container p-6 shadow-xl overflow-y-auto"
-     [style.background]="diaryViewConfig()?.backgroundImage"
-     [style.color]="diaryViewConfig()?.textColor"
-     [style.--maxMutedTextColor]="diaryViewConfig()?.maxMutedTextColor"
-     [style.--mutedTextColor]="diaryViewConfig()?.mutedTextColor"
-     [style.--textColor]="diaryViewConfig()?.textColor"
-     [style.--backgroundImage]="diaryViewConfig()?.backgroundImage">
-  <mat-form-field appearance="outline" class="w-full">
+<div class="container">
+  <h2 class="dialog-title">{{ data ? 'Edit entry' : 'New entry' }}</h2>
+
+  <mat-form-field appearance="outline">
     <mat-label>Title</mat-label>
-    <input matInput [(ngModel)]="item.title" class="text-lg font-semibold" placeholder="Diary title...">
+    <input matInput [(ngModel)]="item.title" placeholder="Diary title…">
   </mat-form-field>
 
-  <quill-editor [(ngModel)]="item.content" [style]="{minHeight: '220px', background: 'transparent'}" class="quill-custom"></quill-editor>
+  <quill-editor class="quill-custom" [(ngModel)]="item.content"
+    placeholder="Write about your day…"
+    [style]="{ background: 'transparent' }"></quill-editor>
 
-  <div class="flex justify-end mt-8">
-    <button mat-flat-button color="primary" class="px-8 py-2 rounded-lg text-base font-semibold shadow-md flex items-center gap-2"
-            (click)="dialogRef.close(item)">
-      Save <mat-icon class="ml-2">lightbulb</mat-icon>
+  <div class="dialog-actions">
+    <button class="save-btn" (click)="dialogRef.close(item)">
+      <mat-icon>check</mat-icon> Save
     </button>
   </div>
 </div>

@@ -4,49 +4,75 @@
     <mat-progress-spinner mode="indeterminate"></mat-progress-spinner>
   </div>
 }
+
+<!-- the forest has its own data source (repeatTasks) — it must not depend on
+     statistic$, which can stay unresolved/errored independently of it -->
+<app-forest
+  class="stat-forest"
+  [plants]="forestPlants"
+  [glowCount]="taskGlowCount"
+  [infraCount]="taskGlowCount"
+  theme="neon"
+  caption="Productivity forest"
+  persistKey="tasks"
+  [height]="190"
+/>
+@if (!forestPlants.length) {
+  <p class="stat-forest__hint">
+    Trees grow from repeatable tasks — mark a task as “Repeatable” and complete it at least once.
+    One-off tasks build the camp: every one you finish is another brick.
+  </p>
+}
+
 <!--     CONTENT-->
 @if ((statistic$ | async) && !isLoading) {
   <div class="container">
-    <div class="flex justify-center items-center">
+    <div class="panel-head">
       <h2>Statistics</h2>
     </div>
-    <mat-divider></mat-divider>
-    <div class="grid grid-cols-2 gap-x-2 gap-y-1 mt-2">
-      <div class="flex flex-row items-center justify-between gap-2.5">
-        <p>Count of done today:</p>
-        <p>{{(statistic$ | async).countOfDoneToday}}</p>
+
+    <div class="stats-grid">
+      <div class="stat stat--done">
+        <div class="stat__n">{{ (statistic$ | async).countOfDoneToday }}</div>
+        <div class="stat__l">Done today</div>
       </div>
-      <div class="flex flex-row items-center justify-between  gap-2.5">
-        <p>Count of done total:</p>
-        <p>{{(statistic$ | async).countOfDoneTotal}}</p>
+      <div class="stat">
+        <div class="stat__n">{{ (statistic$ | async).countOfDoneTotal }}</div>
+        <div class="stat__l">Done total</div>
       </div>
-      <div class="flex flex-row items-center justify-between  gap-2.5">
-        <p>Percent of done today: </p>
-        <p>{{(statistic$ | async).percentOfDoneToday | percent}} </p>
+      <div class="stat stat--accent">
+        <div class="stat__n">{{ (statistic$ | async).percentOfDoneToday | percent }}</div>
+        <div class="stat__l">Today's rate</div>
       </div>
-      <div class="flex flex-row items-center justify-between  gap-2.5">
-        <p>Percent of done total: </p>
-        <p>{{(statistic$ | async).percentOfDoneTotal| percent}} </p>
+      <div class="stat">
+        <div class="stat__n">{{ (statistic$ | async).percentOfDoneTotal | percent }}</div>
+        <div class="stat__l">Overall rate</div>
       </div>
-    </div>
-    <div class="flex flex-row justify-evenly mt-1">
-      <div class="flex flex-row items-center justify-between gap-6">
-        <p>Expired total: </p>
-        <p>{{(statistic$ | async).countOfExpiredTotal}}</p>
+      <div class="stat stat--wide">
+        <div class="stat__n">{{ (statistic$ | async).countOfExpiredTotal }}</div>
+        <div class="stat__l">Expired total</div>
       </div>
     </div>
-    <div>
-      <div class="flex flex-row justify-end items-center">
-        <button mat-icon-button [disabled]="selectedChart === SelectedChart.Gauge" (click)="selectedChart = SelectedChart.Gauge; statisticSource$.subscribe()">
-          <mat-icon>incomplete_circle</mat-icon>
+
+    <div class="chart">
+      <div class="seg" role="group" aria-label="Chart type">
+        <button class="seg__btn" [class.is-on]="selectedChart === SelectedChart.Gauge"
+          [disabled]="selectedChart === SelectedChart.Gauge"
+          (click)="selectedChart = SelectedChart.Gauge; statisticSource$.subscribe()">
+          <mat-icon>incomplete_circle</mat-icon> Gauge
         </button>
-        <button mat-icon-button [disabled]="selectedChart === SelectedChart.Line" (click)="selectedChart = SelectedChart.Line;">
-          <mat-icon>timeline</mat-icon>
+        <button class="seg__btn" [class.is-on]="selectedChart === SelectedChart.Line"
+          [disabled]="selectedChart === SelectedChart.Line"
+          (click)="selectedChart = SelectedChart.Line;">
+          <mat-icon>timeline</mat-icon> Trend
         </button>
-        <button mat-icon-button [disabled]="selectedChart === SelectedChart.Donut" (click)="selectedChart = SelectedChart.Donut;">
-          <mat-icon>donut_large</mat-icon>
+        <button class="seg__btn" [class.is-on]="selectedChart === SelectedChart.Donut"
+          [disabled]="selectedChart === SelectedChart.Donut"
+          (click)="selectedChart = SelectedChart.Donut;">
+          <mat-icon>donut_large</mat-icon> Split
         </button>
       </div>
+
       <div class="chartWrap">
         @switch (selectedChart) {
           @case (SelectedChart.Gauge) {
@@ -98,48 +124,16 @@
           }
         }
       </div>
-      <div class="flex flex-row justify-end items-center">
-        @if (selectedChart === SelectedChart.Line) {
-          <button mat-stroked-button
-            (click)="scaleLinearGraphicsData(1)"
-            [disabled]="lineChartScale === 1"
-            >
-            1 week
-          </button>
-        }
-        @if (selectedChart === SelectedChart.Line) {
-          <button mat-stroked-button
-            (click)="scaleLinearGraphicsData(2)"
-            [disabled]="lineChartScale === 2"
-            >
-            2 weeks
-          </button>
-        }
-        @if (selectedChart === SelectedChart.Line) {
-          <button mat-stroked-button
-            (click)="scaleLinearGraphicsData(4)"
-            [disabled]="lineChartScale === 4"
-            >
-            1 month
-          </button>
-        }
-        @if (selectedChart === SelectedChart.Line) {
-          <button mat-stroked-button
-            (click)="scaleLinearGraphicsData(25)"
-            [disabled]="lineChartScale === 25"
-            >
-            6 months
-          </button>
-        }
-        @if (selectedChart === SelectedChart.Line) {
-          <button mat-stroked-button
-            (click)="scaleLinearGraphicsData(51)"
-            [disabled]="lineChartScale === 51"
-            >
-            1 year
-          </button>
-        }
-      </div>
+
+      @if (selectedChart === SelectedChart.Line) {
+        <div class="chart__scale">
+          <button (click)="scaleLinearGraphicsData(1)" [class.is-on]="lineChartScale === 1" [disabled]="lineChartScale === 1">1w</button>
+          <button (click)="scaleLinearGraphicsData(2)" [class.is-on]="lineChartScale === 2" [disabled]="lineChartScale === 2">2w</button>
+          <button (click)="scaleLinearGraphicsData(4)" [class.is-on]="lineChartScale === 4" [disabled]="lineChartScale === 4">1m</button>
+          <button (click)="scaleLinearGraphicsData(25)" [class.is-on]="lineChartScale === 25" [disabled]="lineChartScale === 25">6m</button>
+          <button (click)="scaleLinearGraphicsData(51)" [class.is-on]="lineChartScale === 51" [disabled]="lineChartScale === 51">1y</button>
+        </div>
+      }
     </div>
   </div>
 }

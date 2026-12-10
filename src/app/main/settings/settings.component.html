@@ -1,50 +1,51 @@
 <div class="container">
+  <h1 class="page-title">Settings</h1>
 
-  <h1>Settings</h1>
-  <div class="block-container">
+  <section class="settings-section">
     <h2>General</h2>
-    <div class="flex flex-row">
-      <h4 class="option">Change Password</h4>
+
+    <div class="option-row">
+      <h4 class="option">Change password</h4>
       <div class="op-value">
         @if (!shouldEnableChangingPassword) {
-          <div>
-            <mat-form-field appearance="fill">
-              <mat-label>Enter old password</mat-label>
-              <input name="p" matInput [(ngModel)]="oldPassword" (keyup.enter)="checkIfPasswordMatches()" type="password">
-            </mat-form-field>
-          </div>
+          <mat-form-field appearance="outline" class="fullwidth">
+            <mat-label>Enter old password</mat-label>
+            <input name="p" matInput [(ngModel)]="oldPassword" (keyup.enter)="checkIfPasswordMatches()" type="password">
+          </mat-form-field>
         }
         @if (shouldEnableChangingPassword) {
           <div class="flex flex-col gap-2">
-            <mat-form-field appearance="fill">
+            <mat-form-field appearance="outline" class="fullwidth">
               <mat-label>Password</mat-label>
               <input name="p" matInput [(ngModel)]="newPassword" type="password" required>
             </mat-form-field>
-            <mat-form-field appearance="fill">
+            <mat-form-field appearance="outline" class="fullwidth">
               <mat-label>Confirm password</mat-label>
               <input name="pc" matInput [(ngModel)]="passwordConfirmation" type="password" required>
             </mat-form-field>
             @if ((passwordConfirmation !== newPassword) && newPassword && passwordConfirmation) {
-              <mat-error>
-                Passwords are different
-              </mat-error>
+              <mat-error>Passwords are different</mat-error>
             }
-            <button mat-raised-button [disabled]="newPassword !== passwordConfirmation" (click)="changePassword()">
+            <button class="primary-btn" [disabled]="newPassword !== passwordConfirmation" (click)="changePassword()">
               Change password
             </button>
           </div>
         }
       </div>
     </div>
+  </section>
 
-    <div class="block-container">
-      <h2>Tasks related</h2>
-      <div class="flex flex-row">
-        <h4 class="option flex flex-row items-center">Set notification reminder in
-          <mat-icon>notifications_active</mat-icon>
-        </h4>
-        <div class="op-value autowidth">
-          <mat-select  #selectedReminder [value]="getNotificationReminder()" (selectionChange)="changedNotificationReminder($event.value)">
+  <section class="settings-section">
+    <h2>Tasks</h2>
+
+    <div class="option-row">
+      <h4 class="option flex flex-row items-center gap-2">
+        <mat-icon>notifications_active</mat-icon>
+        Notify me before a deadline
+      </h4>
+      <div class="op-value autowidth">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-select #selectedReminder [value]="getNotificationReminder()" (selectionChange)="changedNotificationReminder($event.value)">
             <mat-option [value]="1">{{ 1 | minsToDisplay }}</mat-option>
             <mat-option [value]="10">{{ 10 | minsToDisplay }}</mat-option>
             <mat-option [value]="30">{{ 30 | minsToDisplay }}</mat-option>
@@ -57,84 +58,84 @@
               </mat-form-field>
             </mat-option>
           </mat-select>
-        </div>
+        </mat-form-field>
       </div>
+    </div>
 
-      <div class="flex flex-row">
-        <h4 class="option flex flex-row items-center">Estimated capacity
-          <mat-icon>timelapse</mat-icon>
-        </h4>
-        <div class="op-value autowidth">
+    <div class="option-row">
+      <h4 class="option flex flex-row items-center gap-2">
+        <mat-icon>timelapse</mat-icon>
+        Estimated daily capacity
+      </h4>
+      <div class="op-value autowidth">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-select [value]="capacityInput.value" (selectionChange)="changedEstimatedCapacity($event.value)">
-            <mat-option [value]="3">{{ '3 hrs' }}</mat-option>
-            <mat-option [value]="8">{{ '8 hrs' }}</mat-option>
-            <mat-option [value]="14">{{ '14 hrs' }}</mat-option>
-            <mat-option [value]="16">{{ '16 hrs' }}</mat-option>
+            <mat-option [value]="3">3 hrs</mat-option>
+            <mat-option [value]="8">8 hrs</mat-option>
+            <mat-option [value]="14">14 hrs</mat-option>
+            <mat-option [value]="16">16 hrs</mat-option>
             <mat-option [style.height.px]="60" [value]="capacityInput.value">
               <mat-form-field>
                 <input #capacityInput matInput placeholder="Custom capacity(hrs)" type="number" [min]="1" [max]="24" [value]="getEstimatedCapacity()"/>
               </mat-form-field>
             </mat-option>
           </mat-select>
-        </div>
+        </mat-form-field>
       </div>
+    </div>
 
-      <div class="flex flex-row">
-        <h4 class="option flex flex-row items-center">
-          Select UI theme
-        </h4>
-        <div class="op-value autowidth">
-          <mat-radio-group [value]="getSelectedTheme()" (change)="selectedThemeChanged($event.value)" class="gap-2 flex flex-row">
-            <mat-radio-button [value]="Theme.Dark">{{Theme.Dark}}</mat-radio-button>
-            <mat-radio-button [value]="Theme.Light">{{Theme.Light}}</mat-radio-button>
-          </mat-radio-group>
-        </div>
+    <div class="option-row">
+      <h4 class="option">UI theme</h4>
+      <div class="op-value autowidth">
+        <mat-radio-group [value]="getSelectedTheme()" (change)="selectedThemeChanged($event.value)" class="theme-radios">
+          <mat-radio-button [value]="Theme.Dark">{{Theme.Dark}}</mat-radio-button>
+          <mat-radio-button [value]="Theme.Light">{{Theme.Light}}</mat-radio-button>
+          <mat-radio-button [value]="Theme.Indigo">{{Theme.Indigo}}</mat-radio-button>
+        </mat-radio-group>
       </div>
+    </div>
 
-      @if (!!categories?.length) {
-        <div class="flex flex-row">
-          <h4 class="option">Change categories order and visibility</h4>
-          <div class="op-value">
-            <mat-accordion cdkDropList (cdkDropListDropped)="drop($event)" multi>
-              @for (ctg of categories; track ctg) {
-                <div class="task flex flex-row items-center" cdkDrag>
-                  <div class="ctg flex flex-row items-center">
-                    <mat-icon class="grey" cdkDragHandle>drag_indicator</mat-icon>
-                    <mat-checkbox [(ngModel)]="ctg.isVisible" mat-card-content> {{ ctg.name }}</mat-checkbox>
-                  </div>
-                  <div class="ctg-color-circle" [(colorPicker)]="ctg.colorHex" [style.background]="ctg.colorHex"></div>
-                </div>
-              }
-            </mat-accordion>
-            <div class="flex flex-row items-center justify-end ml-2">
-              <button class="btn" [color]="'accent'" mat-flat-button (click)="saveChanges()">Apply</button>
-            </div>
+    @if (!!categories?.length) {
+      <div class="option-row option-row--stacked">
+        <h4 class="option">Category order &amp; visibility</h4>
+        <div class="op-value">
+          <div class="category-list" cdkDropList (cdkDropListDropped)="drop($event)">
+            @for (ctg of categories; track ctg) {
+              <div class="category-row" cdkDrag>
+                <mat-icon class="grip" cdkDragHandle>drag_indicator</mat-icon>
+                <mat-checkbox [(ngModel)]="ctg.isVisible">{{ ctg.name }}</mat-checkbox>
+                <div class="ctg-color-circle" [(colorPicker)]="ctg.colorHex" [style.background]="ctg.colorHex"></div>
+              </div>
+            }
+          </div>
+          <div class="flex flex-row items-center justify-end mt-2">
+            <button class="primary-btn" (click)="saveChanges()">Apply</button>
           </div>
         </div>
-      }
+      </div>
+    }
 
-      <div class="flex flex-row">
-        <h4 class="option-close">Clear tasks archive</h4>
-        <button class="btn" [color]="'warn'" mat-flat-button (click)="clearArchive()">Clear</button>
+    <div class="option-row">
+      <h4 class="option">Clear tasks archive</h4>
+      <button class="danger-btn" (click)="clearArchive()">Clear</button>
+    </div>
+  </section>
+
+  <section class="settings-section">
+    <h2>Timer</h2>
+    <div class="option-row">
+      <h4 class="option">Display format</h4>
+      <div class="op-value">
+        <mat-radio-group [(ngModel)]="timerFormat" (change)="updateTimerFormat($event.value)" class="flex flex-col gap-1">
+          <mat-radio-button [value]="timerFormatEnum.FullDateTime">Full Date Time</mat-radio-button>
+          <mat-radio-button [value]="timerFormatEnum.FullTime">Full Time</mat-radio-button>
+          <mat-radio-button [value]="timerFormatEnum.FullDayTime">Full Day Time</mat-radio-button>
+          <mat-radio-button [value]="timerFormatEnum.Days">Days</mat-radio-button>
+          <mat-radio-button [value]="timerFormatEnum.Hours">Hours</mat-radio-button>
+          <mat-radio-button [value]="timerFormatEnum.Minutes">Minutes</mat-radio-button>
+          <mat-radio-button [value]="timerFormatEnum.Seconds">Seconds</mat-radio-button>
+        </mat-radio-group>
       </div>
     </div>
-
-    <div class="block-container">
-      <h2>Timer related</h2>
-      <div class="flex flex-row">
-        <h4 class="option">Change display format</h4>
-        <div class="op-value">
-          <mat-radio-group [(ngModel)]="timerFormat" (change)="updateTimerFormat($event.value)" class="flex flex-col gap-1">
-            <mat-radio-button [value]="timerFormatEnum.FullDateTime">Full Date Time</mat-radio-button>
-            <mat-radio-button [value]="timerFormatEnum.FullTime">Full Time</mat-radio-button>
-            <mat-radio-button [value]="timerFormatEnum.FullDayTime">Full Day Time</mat-radio-button>
-            <mat-radio-button [value]="timerFormatEnum.Days">Days</mat-radio-button>
-            <mat-radio-button [value]="timerFormatEnum.Hours">Hours</mat-radio-button>
-            <mat-radio-button [value]="timerFormatEnum.Minutes">Minutes</mat-radio-button>
-            <mat-radio-button [value]="timerFormatEnum.Seconds">Seconds</mat-radio-button>
-          </mat-radio-group>
-        </div>
-      </div>
-    </div>
-  </div>
+  </section>
 </div>

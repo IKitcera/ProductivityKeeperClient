@@ -8,6 +8,8 @@ export class TaskItem {
   deadline: Date | string | null;
   doneDate: Date | string | null;
   executionDuration: number | null;
+  /** time actually spent on the task, summed over its stopwatch sessions */
+  actualDurationSeconds: number;
   isRepeatable: boolean;
   timesToRepeat: number;
   goalRepeatCount: number;
@@ -24,6 +26,8 @@ export class TaskItem {
     this.isChecked = obj.isChecked;
     this.deadline = obj.deadline;
     this.doneDate = obj.doneDate;
+    this.executionDuration = obj.executionDuration ?? null;
+    this.actualDurationSeconds = obj.actualDurationSeconds ?? 0;
     this.isRepeatable = obj.isRepeatable;
     this.timesToRepeat = obj.timesToRepeat;
     this.goalRepeatCount = obj.goalRepeatCount;

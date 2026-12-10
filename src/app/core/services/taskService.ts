@@ -91,6 +91,11 @@ export class TaskService {
     return this.http.post<TaskItem>(url, taskId);
   }
 
+  logTaskTime(taskId: number, seconds: number): Observable<TaskItem> {
+    const url = `${this.taskUrl}/${taskId}/log-time`;
+    return this.http.post<TaskItem>(url, seconds);
+  }
+
   reorderTasks(ids: number[]): Observable<any> {
     const url = `${this.taskUrl}/reorder`;
     return this.http.post(url, ids);

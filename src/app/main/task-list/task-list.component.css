@@ -1,328 +1,560 @@
-:host ::ng-deep {
-  --mat-expansion-header-expanded-state-height: 52px !important;
+:host {
+  display: block;
+
+  /* local aliases over the app's theme tokens — so all three themes work unchanged */
+  --surface: var(--mat-card-color);
+  --nest: var(--mat-dialog-container-group-background);
+  --line: var(--border-color);
+  --line-strong: color-mix(in srgb, var(--text-general-color) 16%, transparent);
+  --dim: var(--category-item-color);
+  --faint: var(--task-item-checked-color);
+  --pri: var(--primary);
+  --pri-soft: var(--selected-category-item-background);
+  --ok: var(--accent);
+  --warn-soft: color-mix(in srgb, var(--warn) 16%, transparent);
 }
 
+.tasks-page {
+  padding: 16px 20px 40px;
+  color: var(--text-general-color);
+}
 
-.main-content-wrap{
-  margin-top: 1%;
-  margin-left: 1%;
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
+  align-items: start;
 }
-.categories-wrap{
-  margin-top: 10px;
-}
-.categoryNamesList{
-  padding-left: 115px;
-  font-size: 16px;
-}
-.categoryName{
-  position: relative;
+
+/* ============ BOARD ============ */
+.board {
+  min-width: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-
-  min-width: 200px;
-  width: fit-content;
-  height: 30px;
-
-  margin-left: 5px;
-  padding: 5px;
-  border-radius: 8px;
-
-  background:  transparent;
-  box-shadow: 0 0 2px gray;
-  color: var(--category-item-color);
-  border: 1px solid var(--border-color);
-}
-.selectedCategoryName{
-  background: var(--selected-category-item-background);
-  color: var(--selected-category-item-color);
+  flex-direction: column;
+  gap: 14px;
 }
 
-#newCatNameBlock{
-  display: none;
+/* ---- category pills ---- */
+.cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  transition: opacity .15s ease;
 }
-
-.full-width {
-  width: 100%;
+.cat {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: center;
+  gap: 5px 10px;
+  min-width: 128px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--dim);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .14s ease, background .14s ease, color .14s ease;
 }
-
-.topright{
-  position:absolute;
-  right: 0;
-  top: 5px;
-
-  font-size: 14px;
-  z-index: 1;
+.cat:hover {
+  border-color: var(--line-strong);
+  color: var(--text-general-color);
 }
-
-.edit{
-  right: 0;
+.cat.is-active {
+  background: var(--pri-soft);
+  border-color: var(--pri);
+  color: var(--text-general-color);
+}
+.cat__name {
+  font-weight: 600;
   font-size: 13px;
-}
-
-.delete{
-  right: -15px;
-}
-
-.toprightBtn{
-  position:absolute;
-  right: 40px;
-  top: 10px;
-}
-
-.task-action-icons-wrp {
-  position: absolute;
-  right:0;
-  background: linear-gradient(90deg, transparent, #424242);
-
-  top: 22%;
-  width: fit-content;
-  z-index: 500;
-  padding-left: 20px;
-}
-
-.task-action-icon {
-  position: relative;
-  font-size: 13px;
-  /*background: #424242;*/
-}
-
-.subcategory{
-  position: relative;
-}
-
-.mat-expansion-panel-header-title {
-  font-size: 16px;
-}
-
-.right{
-  font-size: 18px;
-  margin-right: 20px;
-}
-
-.task{
-  line-height: 15px !important;
-
-  position: relative;
-  min-width: 250px;
-
-  color: var(--task-item-color);
-  font-size: 16px;
-  font-family: "Verdana", serif;
-}
-
-.taskTxt{
-  width: 100%;
-
-  margin-right: 30px;
-
-  padding-right: 30px;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-/*TODO(mdc-migration): The following rule targets internal classes of checkbox that may no longer apply for the MDC version.*/
-::ng-deep .mdc-label {
-  height: auto;
-
+.cat__count {
+  align-self: center;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--faint);
+  transition: opacity .12s ease;
 }
-
-/*TODO(mdc-migration): The following rule targets internal classes of checkbox that may no longer apply for the MDC version.*/
-::ng-deep.mat-mdc-checkbox-layout .mat-mdc-checkbox-label {
-  line-height: 24px;
-  max-width: 50vw;
-  --mat-checkbox-state-layer-size: 5px !important;
+.cat.is-active .cat__count { color: var(--pri); }
+.cat:hover .cat__count { opacity: 0; }
+.cat__bar {
+  grid-column: 1 / -1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  overflow: hidden;
 }
-
-.faded {
-  width: 40px;
-  height: 20px;
+.cat__bar > i { display: block; height: 100%; border-radius: 2px; background: var(--ok); }
+.cat__close {
   position: absolute;
-  margin-left: -60px;
-  right: 25px;
-  top: 0;
-  display: inline-block;
+  top: 6px;
+  right: 9px;
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
   line-height: 15px;
-  background: linear-gradient(90deg, transparent, var(--mat-card-color));
+  opacity: 0;
+  color: var(--faint);
+  transition: opacity .14s ease, color .14s ease;
 }
+.cat:hover .cat__close { opacity: 1; }
+.cat__close:hover { color: var(--warn); }
+.cat--add {
+  grid-template-columns: auto auto;
+  gap: 6px;
+  min-width: 0;
+  align-items: center;
+  background: transparent;
+  border-style: dashed;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+.cat--add mat-icon { font-size: 16px; width: 16px; height: 16px; }
+.cat--add:hover { color: var(--pri); border-color: var(--pri); }
+.cats__empty { color: var(--dim); font-size: 13px; align-self: center; }
 
-.tasksWrap{
+/* ---- board header ---- */
+.board__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding-top: 2px;
+}
+.board__head h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+.board__meta { color: var(--faint); font-family: var(--font-mono); font-size: 12px; }
+.board__head .btn-primary { margin-left: auto; align-self: center; }
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border: none;
+  border-radius: 9px;
+  background: var(--pri);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: filter .14s ease;
+}
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-primary[disabled] { opacity: .45; cursor: default; filter: none; }
+.btn-primary mat-icon { font-size: 16px; width: 16px; height: 16px; }
+
+/* ---- sections ---- */
+.sections { position: relative; display: flex; flex-direction: column; gap: 12px; }
+.sections mat-accordion { display: flex; flex-direction: column; gap: 12px; }
+
+/* Material adds margin:16px 0 to expanded panels in an accordion — the accordion
+   `gap` is our only spacer, so cancel it (and the CDK drag wrapper's own gap). */
+:host ::ng-deep .sections .mat-expansion-panel-spacing { margin: 0 !important; }
+:host ::ng-deep .sections mat-accordion > div { margin: 0 !important; }
+
+:host ::ng-deep .section.mat-expansion-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  overflow: hidden;
+  margin: 0 !important;
+}
+:host ::ng-deep .section .mat-expansion-panel-header {
+  height: auto !important;
+  min-height: 52px;
+  padding: 8px 14px;
+}
+:host ::ng-deep .section .mat-expansion-panel-header-title {
+  margin-right: 0;
+  flex-grow: 1;
+  align-items: center;
+}
+/* Material pins .mat-content to the row height with overflow:hidden (for title
+   ellipsis) — that box is exactly the ring's height, so it was shaving the top
+   and bottom off the circle. We do our own truncation on .section__title. */
+:host ::ng-deep .section .mat-content { overflow: visible; }
+:host ::ng-deep .section .mat-expansion-panel-body {
+  padding: 0 8px 8px;
+  border-top: 1px solid var(--line);
+}
+:host ::ng-deep .section .mat-expansion-indicator { margin-left: 6px; }
+
+.section__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.section__grip {
+  color: var(--faint);
+  cursor: grab;
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+.section__title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text-general-color);
+}
+/* SVG progress ring. NB: class is `pgring`, not `ring` — Tailwind ships a
+   `.ring` utility (a blue focus box-shadow) that would otherwise land on it. */
+.pgring {
   position: relative;
-  padding-right: 30px;
-  width: 60%;
-  margin:2%;
-  margin-top: 0;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
 }
-
-.rightBtn{
-  position: fixed;
-  left: calc(62% - 20px);
-  top: calc(100% - 80px);
+.pgring svg {
+  width: 28px;
+  height: 28px;
+  transform: rotate(-90deg);
   overflow: visible;
 }
-
-.autoheight{
-  height: fit-content;
-  line-break: anywhere;
+.pgring__track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-general-color) 14%, transparent);
+  stroke-width: 3;
 }
-
-.m-1{
-  margin-left: 5px;
+.pgring__arc {
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 3;
+  stroke-linecap: butt;
+  transition: stroke-dasharray .3s ease;
 }
-
-.usualFrontFamily {
-  font-family: "Helvetica Neue", sans-serif;
+.pgring__label {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  color: var(--dim);
 }
-
-.m-2{
-  margin-left: -5px;
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--nest);
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
 }
+.chip mat-icon { font-size: 13px; width: 13px; height: 13px; }
+.chip--warn { background: var(--warn-soft); color: var(--warn); }
 
-.medium-icon{
-  font-size: 18px;
-  text-align: center;
-  margin-top: 5px;
-}
-
-.size17 {
-  font-size: 17px;
-}
-
-.line-through {
-  color: var(--task-item-checked-color) !important;
-  text-decoration: var(--task-item-checked-color) line-through !important;
-}
-
-.childContainer{
-  margin: 2%;
-  width: 30%;
-  margin-top: 0;
-}
-
-.cdk-drag-placeholder {
+.section__actions {
+  margin-left: auto;
+  display: flex;
+  gap: 2px;
   opacity: 0;
+  transition: opacity .14s ease;
+}
+.section:hover .section__actions,
+:host ::ng-deep .section.mat-expanded .section__actions { opacity: 1; }
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  transition: background .12s ease, color .12s ease;
+}
+.icon-btn:hover { background: var(--nest); color: var(--text-general-color); }
+.icon-btn mat-icon { font-size: 16px; width: 16px; height: 16px; }
+
+/* ---- tasks ---- */
+.tasks { display: flex; flex-direction: column; }
+.tasks.tasks--empty { min-height: 36px; }
+.tasks__empty-hint {
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  color: var(--faint);
+  font-size: 12.5px;
+  font-style: italic;
+}
+.task {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  border-bottom: 1px solid var(--line);
+  transition: background .12s ease;
+}
+.task:last-of-type { border-bottom: none; }
+.task:hover { background: var(--nest); }
+
+/* tame the Material checkbox so it sits in a 22px column without its 40px chrome */
+.task__check { flex: none; width: 22px; height: 22px; }
+:host ::ng-deep .task__check .mdc-checkbox {
+  padding: 0; margin: 0; width: 18px; height: 18px; flex: 0 0 18px;
+}
+:host ::ng-deep .task__check .mdc-checkbox__background { width: 18px; height: 18px; }
+:host ::ng-deep .task__check .mdc-checkbox__native-control,
+:host ::ng-deep .task__check .mat-mdc-checkbox-touch-target { width: 22px; height: 22px; }
+:host ::ng-deep .task__check .mat-mdc-checkbox { --mat-checkbox-state-layer-size: 22px; }
+:host ::ng-deep .task__check .mdc-checkbox__ripple,
+:host ::ng-deep .task__check .mat-mdc-checkbox-ripple { display: none; }
+
+.task__body {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.task__text {
+  font-size: 13.5px;
+  color: var(--task-item-color);
+  overflow-wrap: anywhere;
+}
+.task--done .task__text,
+.task__text.line-through {
+  color: var(--task-item-checked-color) !important;
+  text-decoration: line-through;
 }
 
-.cdk-drag-preview {
-  background: var(--mat-card-color);
-  box-sizing: border-box;
-  border-radius: 4px;
-  box-shadow: 0 5px 5px -3px rgba(0, 0, 0, 0.2),
-  0 8px 10px 1px rgba(0, 0, 0, 0.14),
-  0 3px 14px 2px rgba(0, 0, 0, 0.12);
-}
-
-
-.footer{
-  color: lightgray;
-}
-
-.repeatable-text{
-  font-size: 13px;
-  color: var(--repeatable-task-backdrop-color);
-  border-radius: 5px;
-  padding: 1px 3px;
-  margin:  2px 4px 2px 15px;
-  backdrop-filter: var(--repeatable-task-backdrop-filter);
-  min-width: 10px;
-  width: fit-content;
-  font-family: 'Arial', serif;
-
-  max-height: 27px;
-}
-
+/* one unified soft chip — translucent fill + solid text/icon, both from the tag colour */
 .tag {
-  margin-left: 5px;
-  max-height: 27px;
+  --tag: var(--pri);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 9px 2px 7px;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tag) 16%, transparent);
+  color: var(--tag);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background .12s ease;
 }
-
-.mr-10 {
-  margin-right: 10px;
-}
-
-.tag-txt {
+.tag:hover { background: color-mix(in srgb, var(--tag) 26%, transparent); }
+.tag__icon {
+  flex: none;
   font-size: 13px;
-  padding: 1px 3px;
-  margin: 2px 4px 2px 2px;
-  border-radius: 5px;
-  font-family: 'Arial', serif;
-}
-
-.tag_icon {
-  font-size: 20px;
-  margin-top: 5px;
+  width: 13px;
+  height: 13px;
   transform: rotate(45deg);
 }
-
-.task-spinner{
-  position: absolute;
-  height: 75%;
-  margin-top: 3%;
-  width: 59%;
-  left: 3%;
-  margin-bottom: 5%;
-
-  background: url('src/assets/bg5.png') #424242 no-repeat center ;
-  background-size: cover;
-  backdrop-filter: brightness(30%) blur(5px);
+.tag__txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+.tag__ctg { opacity: .7; font-weight: 500; }
 
-.taskWrap{
-  height: 15px;
-}
-
-.tasks-list {
-  overflow: visible;
-  min-height: 24px;
-  max-height: 100%;
-}
-
-.task {
-  display: flex;
-  flex-direction: row;
+.pill-progress {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  box-sizing: border-box;
-  -webkit-line-clamp: 2;
-  line-height: 15px; max-height: 30px;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--nest);
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+.pill-progress i {
+  display: block;
+  width: 34px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  overflow: hidden;
+}
+.pill-progress i > b { display: block; height: 100%; background: var(--pri); }
+
+.task__actions {
+  display: flex;
+  gap: 1px;
+  opacity: 0;
+  transition: opacity .12s ease;
+}
+.task:hover .task__actions { opacity: 1; }
+.task__actions .icon-btn { width: 26px; height: 26px; }
+.task__actions .icon-btn mat-icon { font-size: 15px; width: 15px; height: 15px; }
+
+/* ---- task stopwatch ---- */
+.pill-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--nest);
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+.pill-time mat-icon { font-size: 12px; width: 12px; height: 12px; }
+.pill-time__est { opacity: .75; }
+.pill-time--over { color: var(--warn); }
+
+/* the running task keeps its controls visible and gets a quiet accent */
+.task--timing { box-shadow: inset 2px 0 0 var(--pri); }
+.task--timing .task__actions { opacity: 1; }
+.task--timing .icon-btn--session { color: var(--pri); }
+.task--timing .icon-btn--session mat-icon { animation: session-pulse 1.6s ease-in-out infinite; }
+@keyframes session-pulse { 50% { opacity: .35; } }
+
+/* compact stopwatch bar only where the side panel has dropped out of view */
+.session-bar { display: none; }
+
+/* ---- inline add rows ---- */
+.quick-add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 2px;
+  padding: 9px 8px;
+  border: none;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--faint);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: color .12s ease;
+}
+.quick-add:hover { color: var(--pri); }
+.quick-add__plus {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1.5px dashed currentColor;
+  border-radius: 6px;
+}
+.quick-add__plus mat-icon { font-size: 13px; width: 13px; height: 13px; }
+
+.add-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color .14s ease, border-color .14s ease;
+}
+.add-section:hover { color: var(--pri); border-color: var(--pri); }
+.add-section mat-icon { font-size: 16px; width: 16px; height: 16px; }
+
+.sections__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  color: var(--dim);
+  text-align: center;
 }
 
+/* ============ INSIGHTS COLUMN ============ */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: 12px;
+}
+
+/* ============ FOOTER ============ */
+.footer {
+  margin-top: 28px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* ============ LOADER ============ */
+.spinner-wrap.task-spinner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+/* ============ CDK DRAG ============ */
+.cdk-drag-placeholder { opacity: 0; }
+.cdk-drag-animating { transition: transform 250ms cubic-bezier(0, 0, 0.2, 1); }
+.tasks.cdk-drop-list-dragging .task:not(.cdk-drag-placeholder) {
+  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+}
 .cdk-drag-preview {
   box-sizing: border-box;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
 }
 
-.cdk-drag-placeholder {
-  opacity: 0;
+/* ============ RESPONSIVE ============ */
+@media (max-width: 1100px) {
+  /* one column — insights drop below the board and span the same width as the
+     task sections above them (no width cap, so left/right edges line up) */
+  .layout { grid-template-columns: 1fr; }
+  .side { position: static; }
+  .session-bar { display: block; }
+  /* room so the fixed bar never covers the last rows / footer */
+  .tasks-page--session { padding-bottom: 84px; }
 }
-
-.cdk-drag-animating {
-  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+@media (max-width: 620px) {
+  .cat { min-width: 0; flex: 1 1 calc(50% - 4px); }
 }
-
-.task:last-child {
-  border: none;
-}
-
-.tasks-list.cdk-drop-list-dragging .task:not(.cdk-drag-placeholder) {
-  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
-}
-
-.warning-icon {
-  font-size: 16px;
-  color: #ffb80c;
-  margin-left: 10px;
-  margin-top: 8px;
-}
-
-.mat-expansion-panel, mat-expansion-panel:hover, mat-expansion-panel-header {
-  background: var(--mat-card-color);
-}
-
-::ng-deep.mat-mdc-dialog-container {
-  background: var(--mat-dialog-container-background) !important;
-}
-
-.mr {
-  margin-right: 10px;
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
 }

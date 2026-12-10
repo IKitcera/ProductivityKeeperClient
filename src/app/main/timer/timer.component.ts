@@ -8,7 +8,7 @@ import {Constants} from "../../core/models/constants";
 import {untilDestroyed} from "../../core/services/until-destroyed";
 import {DialogService} from "../../core/services/dialog.service";
 import {filter} from "rxjs/operators";
-import { clearInterval, clearTimeout, setInterval, setTimeout } from 'worker-timers';
+import {TimerRunService} from "../../core/services/timer-run.service";
 
 @Component({
     selector: 'app-timer',
@@ -30,13 +30,14 @@ export class TimerComponent implements OnDestroy {
   noTimer: boolean;
 
   format: TimerFormat = TimerFormat.FullDateTime;
-  timerId: any;
-
-  private autosaveId: any;
 
   constructor(private dialog: DialogService,
               private timerService: TimerService,
-              private toastr: ToastrService) {
+              private toastr: ToastrService,
+              private run: TimerRunService) {
+
+    // ticking lives in TimerRunService, so it keeps going while this component is gone
+    this.run.changed$.pipe(untilDestroyed(this)).subscribe(() => this.syncFromRun());
 
     this.timerSource$.pipe(
       tap(timer => this.timer$.next(timer)),
@@ -58,6 +59,7 @@ export class TimerComponent implements OnDestroy {
 
           this.currentValue.timeFormat = timer.format;
           this.goalValue.timeFormat = timer.format;
+          this.syncFromRun();
         }
         this.isLoading$.next(false)
       }),
@@ -69,28 +71,15 @@ export class TimerComponent implements OnDestroy {
   }
 
   public start(): void {
-    this.timerId = setInterval(() =>
-      this.addSecond(), 1000); // Will alert every second.
-    this.isTicking = true;
-    this.autosaveId = setInterval(() => {
-      this.timerService.updateTicked(this.currentValue.getInSeconds()).pipe(
-        untilDestroyed(this)
-      ).subscribe();
-    }, 60000);// autosave
+    this.run.start(this.timer$.value, this.currentValue.getInSeconds());
   }
 
   public pause(): void {
-    clearInterval(this.timerId);
-    clearInterval(this.autosaveId);
-    this.isTicking = false;
-    this.timerService.updateTicked(this.currentValue.getInSeconds()).pipe(
-      untilDestroyed(this)
-    ).subscribe();
+    this.run.pause();
   }
 
   public stop(): void {
-    clearInterval(this.timerId);
-    clearInterval(this.autosaveId);
+    this.run.clear();
 
     const timer = this.timer$.value;
     timer.goal -= this.currentValue.getInSeconds();
@@ -104,6 +93,18 @@ export class TimerComponent implements OnDestroy {
     ).subscribe();
   }
 
+  /** shows the live run if it belongs to the timer on screen */
+  private syncFromRun(): void {
+    const timer = this.timer$.value;
+    const r = this.run.state;
+    if (!timer || !r || r.id !== timer.id) {
+      this.isTicking = false;
+      return;
+    }
+    this.currentValue.getFromSeconds(this.run.seconds());
+    this.isTicking = this.run.isRunning(timer.id);
+  }
+
   public editTimer(): void {
     this.dialog.openDialog(EditTimerDialogComponent, {
       data: this.timer$.value
@@ -111,7 +112,7 @@ export class TimerComponent implements OnDestroy {
       tap(modifiedTimer =>
         modifiedTimer.ticked = this.currentValue.getInSeconds()),
       switchMap(timer => this.timerService.setTimer(timer)),
-      tap(updateTimer => this.timer$.next(updateTimer)),
+      tap(updateTimer => { this.run.sync(updateTimer); this.timer$.next(updateTimer); }),
       untilDestroyed(this)
     ).subscribe();
   }
@@ -126,6 +127,7 @@ export class TimerComponent implements OnDestroy {
 
     confirmationIfTimerFulfilled$.pipe(
       filter(x => !!x),
+      tap(_ => this.run.clear()),
       switchMap(_ => this.timerService.deleteTimer(this.timer$.value.id)),
       tap(updateTimer => this.timer$.next(updateTimer)),
       untilDestroyed(this)
@@ -153,12 +155,6 @@ export class TimerComponent implements OnDestroy {
     }
   }
 
-  private addSecond(): void {
-    this.currentValue.addSecond();
-    if (this.currentValue.getInSeconds() === this.goalValue.getInSeconds()) {
-      this.toastr.success('Your timer goal is completed', 'Congratulation! 🎉🎉🎉');
-    }
-  }
 }
 
 export class TimeSpan {
