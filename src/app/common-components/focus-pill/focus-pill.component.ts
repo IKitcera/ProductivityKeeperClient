@@ -1,17 +1,42 @@
-import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
+import {merge} from 'rxjs';
 import {NavigationEnd, Router, RouterLink} from '@angular/router';
 import {filter, map} from 'rxjs/operators';
 import {FocusEngineService} from '../../core/services/focus/focus-engine.service';
-import {FOCUS_PATH} from '../../core/services/focus/focus.models';
+import {FOCUS_PATH, formatClock} from '../../core/services/focus/focus.models';
+import {TimerRunService} from '../../core/services/timer-run.service';
+import {TaskSessionService} from '../../core/services/task-session.service';
 
-/** Small floating focus timer on every page except the focus page itself. */
+interface StopwatchPill {
+  kind: 'timer' | 'session';
+  label: string;
+  running: boolean;
+  clock: string;
+}
+
+/**
+ * Floating mini timers: the focus block on every page but Focus, and the main
+ * timer / task session on every page but Tasks (where their big widgets are).
+ */
 @Component({
   selector: 'app-focus-pill',
   standalone: true,
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <div class="stack">
+    @for (t of stopwatches(); track t.kind) {
+      <div class="pill pill--stopwatch" [class.is-session]="t.kind === 'session'">
+        <a class="pill__body" routerLink="/" [title]="t.kind === 'timer' ? 'Таймер — відкрити задачі' : 'Сесія по задачі — відкрити задачі'">
+          <span class="pill__dot" [class.is-off]="!t.running"></span>
+          <span class="pill__label">{{ t.label }}</span>
+          <span class="pill__clock" [class.is-paused]="!t.running">{{ t.clock }}</span>
+        </a>
+        <button type="button" class="pill__btn" (click)="toggle(t.kind)"
+                [attr.aria-label]="t.running ? 'Пауза' : 'Продовжити'">{{ t.running ? '⏸' : '▶' }}</button>
+      </div>
+    }
     @if (engine.run(); as r) {
       @if (!onFocusPage() && !r.finished) {
         <div class="pill" [class.is-warning]="engine.warning()" [style.--block-color]="r.color">
@@ -33,14 +58,23 @@ import {FOCUS_PATH} from '../../core/services/focus/focus.models';
         </div>
       }
     }
+    </div>
   `,
   styles: [`
-    .pill {
-      --block-color: #4c8dff;
+    .stack {
       position: fixed;
       right: 16px;
       bottom: 16px;
       z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .pill {
+      --block-color: #4c8dff;
+      pointer-events: auto;
       display: flex;
       align-items: center;
       gap: 2px;
@@ -79,6 +113,9 @@ import {FOCUS_PATH} from '../../core/services/focus/focus.models';
       white-space: nowrap;
       font-size: 0.85rem;
     }
+    .pill--stopwatch { --block-color: #a78bfa; }
+    .pill--stopwatch.is-session { --block-color: #35c98c; }
+    .pill__dot.is-off { opacity: 0.35; }
     .pill__clock {
       font-family: var(--font-mono, ui-monospace, monospace);
       font-variant-numeric: tabular-nums;
@@ -110,6 +147,40 @@ export class FocusPillComponent {
   readonly engine = inject(FocusEngineService);
   readonly path = FOCUS_PATH;
   private readonly router = inject(Router);
+  private readonly timerRun = inject(TimerRunService);
+  private readonly sessions = inject(TaskSessionService);
+  /** bumps on every timer / session change; the focus engine's clock ticks the rest */
+  private readonly changes = toSignal(merge(this.timerRun.changed$, this.sessions.session$));
+
+  readonly onTasksPage = toSignal(
+    this.router.events.pipe(
+      filter(e => e instanceof NavigationEnd),
+      map(() => this.router.url.split(/[?#]/)[0] === '/'),
+    ),
+    {initialValue: this.router.url.split(/[?#]/)[0] === '/'},
+  );
+
+  readonly stopwatches = computed<StopwatchPill[]>(() => {
+    this.changes();
+    this.engine.now();
+    if (this.onTasksPage()) return [];
+    const pills: StopwatchPill[] = [];
+    const run = this.timerRun.state;
+    if (run) {
+      pills.push({kind: 'timer', label: run.label || 'Таймер', running: !!run.startedAt, clock: formatClock(this.timerRun.seconds())});
+    }
+    const s = this.sessions.session;
+    if (s) {
+      pills.push({kind: 'session', label: s.taskText || 'Задача', running: this.sessions.isRunning, clock: formatClock(this.sessions.elapsedSeconds())});
+    }
+    return pills;
+  });
+
+  toggle(kind: 'timer' | 'session') {
+    if (kind === 'timer') this.timerRun.toggle();
+    else if (this.sessions.isRunning) this.sessions.pause();
+    else this.sessions.resume();
+  }
 
   readonly onFocusPage = toSignal(
     this.router.events.pipe(
