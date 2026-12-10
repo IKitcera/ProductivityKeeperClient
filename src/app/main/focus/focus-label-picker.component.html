@@ -1,0 +1,40 @@
+<div class="lp">
+  <input #field class="lp__input" role="combobox" autocomplete="off"
+         [value]="text()" [placeholder]="placeholder()" aria-label="Назва блоку"
+         aria-autocomplete="list" [attr.aria-expanded]="isOpen()" [attr.aria-controls]="panelId"
+         (focus)="open()" (click)="open()" (input)="onInput($any($event.target).value)"
+         (keydown)="onKey($event)" (blur)="onBlur()">
+
+  @if (isOpen()) {
+    <div #panel class="lp__panel" role="tree" [id]="panelId" aria-label="Категорії й задачі"
+         (mousedown)="$event.preventDefault()">
+      @for (row of rows(); track row.key; let i = $index) {
+        <div class="lp__row" role="treeitem" [class.is-active]="i === active()"
+             [class.is-folder]="row.node.kind === 'subcategory'"
+             [attr.aria-expanded]="row.hasChildren ? row.expanded : null" [attr.aria-level]="row.depth + 1"
+             [style.padding-left.px]="6 + row.depth * 18"
+             (click)="choose(row)" (mouseenter)="active.set(i)">
+          @if (row.hasChildren && !query()) {
+            <button type="button" class="lp__toggle" tabindex="-1" (click)="toggle(row, $event)"
+                    [attr.aria-label]="row.expanded ? 'Згорнути' : 'Розгорнути'">{{ row.expanded ? '▾' : '▸' }}</button>
+          } @else {
+            <span class="lp__toggle" aria-hidden="true"></span>
+          }
+          @if (row.node.color) {
+            <span class="lp__dot" [style.background]="row.node.color" aria-hidden="true"></span>
+          }
+          <span class="lp__text">{{ row.parts[0] }}<mark>{{ row.parts[1] }}</mark>{{ row.parts[2] }}</span>
+          <span class="lp__kind">{{ kindText(row.node.kind) }}</span>
+        </div>
+      } @empty {
+        <div class="lp__empty">
+          @if (tree().length) {
+            Нічого не знайдено — Enter збереже як свою назву
+          } @else {
+            Немає категорій — пиши свою назву
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

@@ -198,24 +198,18 @@
         </label>
       }
 
-      <datalist id="fc-suggestions">
-        @for (s of suggestions(); track s.kind + s.id) {
-          <option [value]="s.text">{{ s.kind === 'task' ? 'задача' : 'категорія' }}</option>
-        }
-      </datalist>
-
       <ol class="fc-blocks" cdkDropList (cdkDropListDropped)="drop($event)">
         @for (b of draft().blocks; track b.id; let i = $index) {
-          <li class="fc-block" cdkDrag [style.--block-color]="b.color"
+          <li class="fc-block" cdkDrag [style.--block-color]="b.color" (keydown.control.d)="$event.preventDefault(); duplicateBlock(i)"
               [class.is-current]="run()?.blockId === b.id && !run()?.finished">
             <span class="fc-block__handle" cdkDragHandle aria-label="Перетягнути">⠿</span>
             <input class="fc-block__color" type="color" [ngModel]="b.color"
                    (change)="updateBlock(i, {color: $any($event.target).value})" aria-label="Колір">
             <div class="fc-block__main">
               <div class="fc-block__line">
-                <input class="fc-input fc-block__label" list="fc-suggestions" [ngModel]="b.label"
-                       (change)="setLabel(i, $any($event.target).value)" placeholder="Назва (робота, відпочинок…)"
-                       aria-label="Назва блоку">
+                <app-focus-label-picker class="fc-block__label" [value]="b.label" [tree]="tree()"
+                                        placeholder="Назва або пошук задачі / категорії"
+                                        (picked)="setLabel(i, $event)" />
                 <label class="fc-block__mins">
                   <input class="fc-input fc-input--num" type="number" min="1" max="600" [ngModel]="b.minutes"
                          (change)="updateBlock(i, {minutes: +$any($event.target).value || 1})" aria-label="Хвилин">
@@ -234,7 +228,12 @@
                        placeholder="посилання при старті (необов'язково)" aria-label="Посилання">
               </div>
             </div>
-            <button type="button" class="fc-icon-btn" (click)="removeBlock(i)" aria-label="Видалити блок">✕</button>
+            <div class="fc-block__tools">
+              <button type="button" class="fc-icon-btn" (click)="duplicateBlock(i)" aria-label="Дублювати блок"
+                      title="Дублювати (Ctrl+D)">⧉</button>
+              <button type="button" class="fc-icon-btn" (click)="removeBlock(i)" aria-label="Видалити блок"
+                      title="Видалити">✕</button>
+            </div>
           </li>
         }
       </ol>
@@ -275,10 +274,30 @@
                  (change)="setSetting('volume', +$any($event.target).value)">
         </label>
       </div>
-      <div class="fc-chips">
-        <button type="button" class="fc-chip" (click)="engine.testWarning()">🔔 попередження</button>
-        <button type="button" class="fc-chip" (click)="engine.testSwitch()">🎵 перемикання</button>
+      <div class="fc-sounds">
+        @for (slot of soundSlots; track slot.id) {
+          <div class="fc-sound">
+            <span class="fc-sound__name">{{ slot.text }}</span>
+            <select class="fc-input fc-sound__select" [attr.aria-label]="'Звук: ' + slot.text"
+                    [ngModel]="(slot.id === 'warn' ? draft().warnSound : draft().switchSound) || defaultSounds[slot.id]"
+                    (ngModelChange)="setSound(slot.id, $event)">
+              @for (o of soundOptions; track o.id) {
+                <option [value]="o.id">{{ o.id === soundCustom && sound.customNames()[slot.id] ? '📁 ' + sound.customNames()[slot.id] : o.name }}</option>
+              }
+            </select>
+            <label class="fc-btn fc-btn--ghost fc-sound__file" [title]="'Вибрати аудіофайл для: ' + slot.text">
+              📁 Файл
+              <input type="file" accept="audio/*" hidden (change)="uploadSound(slot.id, $any($event.target))">
+            </label>
+            <button type="button" class="fc-icon-btn" (click)="testSound(slot.id)"
+                    [attr.aria-label]="'Прослухати: ' + slot.text" title="Прослухати">▶</button>
+          </div>
+        }
       </div>
+      @if (soundError()) {
+        <p class="fc-hint fc-hint--error" role="alert">{{ soundError() }}</p>
+      }
+      <p class="fc-hint">Свій файл (до 1,5 МБ, грає до 8 с) зберігається тільки на цьому пристрої — у Windows-програмі вибери його ще раз.</p>
     }
   </section>
 </main>

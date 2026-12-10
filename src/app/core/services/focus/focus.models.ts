@@ -35,6 +35,9 @@ export interface FocusRoutine {
   warnSeconds: number;
   /** 0..1 */
   volume: number;
+  /** a built-in sound id, 'custom' (a file on this device) or 'none' */
+  warnSound?: string;
+  switchSound?: string;
 }
 
 /** an ad-hoc block (meeting): the interrupted block resumes when it ends */

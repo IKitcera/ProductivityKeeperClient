@@ -46,6 +46,8 @@ export class FocusEngineService implements OnDestroy {
   /** the WebView2 bridge when running inside the Windows app */
   private readonly webview = (window as any).chrome?.webview as DesktopBridge | undefined;
   readonly device = this.webview ? 'windows' : 'web';
+  /** inside haven (an iframe): it shows the focus chip on its other pages */
+  private readonly embedded = window.parent !== window;
 
   /** all saved routines and the picked one */
   readonly library = signal<FocusLibrary>(this.loadLibrary());
@@ -148,7 +150,7 @@ export class FocusEngineService implements OnDestroy {
   constructor(private sync: FocusSyncService,
               private sound: FocusSoundService,
               private zone: NgZone) {
-    this.sound.volume = this.routine().volume;
+    this.sound.configure(this.routine());
     const r = this.run();
     // do not re-warn a block that was already warned before a reload
     if (r) this.warnedKey = this.remainingOf(r, Date.now()) <= this.routine().warnSeconds ? this.warnKey(r) : '';
@@ -160,6 +162,7 @@ export class FocusEngineService implements OnDestroy {
     window.addEventListener('online', this.onVisible);
 
     this.webview?.addEventListener('message', this.onDesktopMessage);
+    if (this.embedded) window.addEventListener('message', this.onParentMessage);
 
     this.pull();
     this.loadStats();
@@ -173,6 +176,7 @@ export class FocusEngineService implements OnDestroy {
     document.removeEventListener('visibilitychange', this.onVisible);
     window.removeEventListener('online', this.onVisible);
     this.webview?.removeEventListener('message', this.onDesktopMessage);
+    window.removeEventListener('message', this.onParentMessage);
   }
 
   // ======================= commands =======================
@@ -338,7 +342,7 @@ export class FocusEngineService implements OnDestroy {
 
   private setLibrary(library: FocusLibrary): void {
     this.library.set(library);
-    this.sound.volume = this.routine().volume;
+    this.sound.configure(this.routine());
     const updatedAt = Date.now();
     write(FOCUS_KEYS.routine, library);
     write(FOCUS_KEYS.routineUpdatedAt, updatedAt);
@@ -648,26 +652,32 @@ export class FocusEngineService implements OnDestroy {
 
   /** tells the tray / mini timer what to show; the Windows app draws it, the page stays the source of truth */
   private postDesktopState(): void {
-    if (!this.webview) return;
+    if (!this.webview && !this.embedded) return;
     const r = this.run();
     const rem = this.remaining();
-    this.webview.postMessage({
-      type: 'focus-state',
-      state: {
-        active: !!r,
-        label: r?.label ?? '',
-        color: r?.color ?? '#4c8dff',
-        clock: r ? this.clock() : '',
-        remaining: rem === null || !isFinite(rem) ? null : Math.max(0, rem),
-        running: !!r?.startedAt,
-        warning: this.warning(),
-        finished: !!r?.finished,
-        waiting: !!r?.waitingUntil,
-        inserted: !!r?.inserted,
-        next: this.nextLabel(),
-      },
-    });
+    const state = {
+      active: !!r,
+      label: r?.label ?? '',
+      color: r?.color ?? '#4c8dff',
+      clock: r ? this.clock() : '',
+      remaining: rem === null || !isFinite(rem) ? null : Math.max(0, rem),
+      running: !!r?.startedAt,
+      warning: this.warning(),
+      finished: !!r?.finished,
+      waiting: !!r?.waitingUntil,
+      inserted: !!r?.inserted,
+      next: this.nextLabel(),
+    };
+    this.webview?.postMessage({type: 'focus-state', state});
+    // haven ticks the clock down itself from `remaining`, so a throttled hidden iframe still shows the right time
+    if (this.embedded) window.parent.postMessage({src: 'keeper-focus', state}, '*');
   }
+
+  /** haven's focus chip: the same commands as the Windows app */
+  private onParentMessage = (e: MessageEvent) => {
+    if (e.source !== window.parent || !e.data?.focusCommand) return;
+    this.onDesktopMessage(e);
+  };
 
   private onDesktopMessage = (e: MessageEvent) => {
     const command: string | undefined = e.data?.focusCommand;
@@ -715,7 +725,7 @@ export class FocusEngineService implements OnDestroy {
       const library = toLibrary(parse<unknown>(s.routine.json));
       if (library) {
         this.library.set(library);
-        this.sound.volume = this.routine().volume;
+        this.sound.configure(this.routine());
         write(FOCUS_KEYS.routine, library);
         write(FOCUS_KEYS.routineUpdatedAt, remoteRoutineAt);
       }

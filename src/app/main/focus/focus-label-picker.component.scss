@@ -1,0 +1,104 @@
+:host {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.lp {
+  position: relative;
+
+  /* same look as .fc-input on the focus page (its styles don't reach inside this component) */
+  &__input {
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 500;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--fc-line, rgba(255, 255, 255, 0.08));
+    background: color-mix(in srgb, var(--fc-ink, #eaeaec) 4%, transparent);
+    color: var(--fc-ink, #eaeaec);
+
+    &:focus { outline: none; border-color: var(--primary, #4c8dff); }
+    &::placeholder { color: var(--fc-dim, #9a9ca3); opacity: 0.8; font-weight: 400; }
+  }
+
+  &__panel {
+    position: absolute;
+    z-index: 50;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    min-width: 260px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--fc-line, rgba(255, 255, 255, 0.12));
+    background: var(--fc-card, #1d1f24);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding-right: 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--fc-ink, #e8e9ec);
+    font-size: 0.9rem;
+
+    &.is-active { background: rgba(255, 255, 255, 0.07); }
+    &.is-folder { color: var(--fc-dim, #9a9ca3); font-size: 0.82rem; }
+  }
+
+  &__toggle {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fc-dim, #9a9ca3);
+    font: inherit;
+    line-height: 18px;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  &__dot {
+    flex: 0 0 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    mark {
+      background: color-mix(in srgb, var(--primary, #4c8dff) 35%, transparent);
+      color: inherit;
+      border-radius: 2px;
+    }
+  }
+
+  &__kind {
+    flex: none;
+    font-size: 0.72rem;
+    color: var(--fc-dim, #9a9ca3);
+  }
+
+  &__empty {
+    padding: 10px;
+    font-size: 0.85rem;
+    color: var(--fc-dim, #9a9ca3);
+  }
+}

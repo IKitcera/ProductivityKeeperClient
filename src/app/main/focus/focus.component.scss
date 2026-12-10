@@ -586,3 +586,45 @@
   .fc-timer__row-title { min-width: 100%; }
   .fc-block__line--sub { flex-wrap: wrap; }
 }
+
+/* ---------------- block tools / sounds ---------------- */
+
+.fc-block__tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* the label picker's panel must not be hidden behind the next block */
+.fc-block:focus-within { position: relative; z-index: 5; }
+
+.fc-hint--error { color: var(--fc-red); }
+
+.fc-sounds {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fc-sound {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  &__name {
+    flex: 0 0 120px;
+    color: var(--fc-dim);
+    font-size: 0.9rem;
+  }
+
+  &__select {
+    flex: 1;
+    min-width: 160px;
+  }
+
+  &__file {
+    cursor: pointer;
+    white-space: nowrap;
+  }
+}

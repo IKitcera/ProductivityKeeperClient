@@ -5,7 +5,8 @@ import {CdkDragDrop, DragDropModule, moveItemInArray} from '@angular/cdk/drag-dr
 import {of} from 'rxjs';
 import {catchError} from 'rxjs/operators';
 import {FocusEngineService} from '../../core/services/focus/focus-engine.service';
-import {FocusSoundService} from '../../core/services/focus/focus-sound.service';
+import {FocusSoundService, SOUND_CUSTOM, SOUND_OPTIONS, SoundSlot, DEFAULT_SOUNDS} from '../../core/services/focus/focus-sound.service';
+import {FocusLabelPickerComponent, PickedLabel, PickerNode} from './focus-label-picker.component';
 import {
   FOCUS_COLORS,
   FOCUS_LABEL,
@@ -31,7 +32,7 @@ interface Suggestion {
 @Component({
   selector: 'app-focus',
   standalone: true,
-  imports: [FormsModule, DragDropModule],
+  imports: [FormsModule, DragDropModule, FocusLabelPickerComponent],
   templateUrl: './focus.component.html',
   styleUrls: ['./focus.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,6 +59,16 @@ export class FocusComponent {
   readonly snoozeReason = signal<SnoozeReason>('none');
   readonly insertLabel = signal('Мітинг');
   readonly suggestions = signal<Suggestion[]>([]);
+  /** categories > subcategories > open tasks, for the label picker */
+  readonly tree = signal<PickerNode[]>([]);
+  readonly soundOptions = SOUND_OPTIONS;
+  readonly soundCustom = SOUND_CUSTOM;
+  readonly defaultSounds = DEFAULT_SOUNDS;
+  readonly soundError = signal<string | null>(null);
+  readonly soundSlots: { id: SoundSlot, text: string }[] = [
+    {id: 'warn', text: 'Попередження'},
+    {id: 'switch', text: 'Перемикання'},
+  ];
   readonly editorOpen = signal(true);
 
   readonly run = this.engine.run;
@@ -135,19 +146,27 @@ export class FocusComponent {
     ).subscribe(unit => {
       if (!unit) return;
       const list: Suggestion[] = [];
+      const tree: PickerNode[] = [];
       const seen = new Set<number>();
       for (const c of unit.categories ?? []) {
-        list.push({kind: 'category', id: c.id, text: c.name, color: (c as any).color ?? c.colorHex});
+        const color = (c as any).color ?? c.colorHex;
+        list.push({kind: 'category', id: c.id, text: c.name, color});
+        const subs: PickerNode[] = [];
         for (const s of c.subcategories ?? []) {
+          const tasks: PickerNode[] = [];
           for (const t of (s as any).tasks ?? []) {
             if (!t.isChecked && !seen.has(t.id)) {
               seen.add(t.id);
               list.push({kind: 'task', id: t.id, text: t.text});
+              tasks.push({kind: 'task', id: t.id, text: t.text});
             }
           }
+          if (tasks.length) subs.push({kind: 'subcategory', id: s.id, text: s.name, children: tasks});
         }
+        tree.push({kind: 'category', id: c.id, text: c.name, color, children: subs});
       }
       this.suggestions.set(list);
+      this.tree.set(tree);
     });
   }
 
@@ -213,6 +232,11 @@ export class FocusComponent {
     }));
   }
 
+  /** a copy right after the block (Ctrl+D on a block does the same) */
+  duplicateBlock(index: number) {
+    this.commit(r => r.blocks.splice(index + 1, 0, {...structuredClone(r.blocks[index]), id: uid()}));
+  }
+
   removeBlock(index: number) {
     this.commit(r => r.blocks.splice(index, 1));
   }
@@ -226,11 +250,19 @@ export class FocusComponent {
     this.commit(r => Object.assign(r.blocks[index], patch));
   }
 
-  /** the label decides the mapping: an exact task or category name binds the block to it */
-  setLabel(index: number, label: string) {
+  /**
+   * A pick from the tree binds the block to that task / category; typed text binds
+   * it when it exactly matches a task or category name.
+   */
+  setLabel(index: number, picked: PickedLabel) {
+    const label = picked.label;
     const text = label.trim().toLowerCase();
-    const task = this.suggestions().find(s => s.kind === 'task' && s.text.trim().toLowerCase() === text);
-    const cat = this.suggestions().find(s => s.kind === 'category' && s.text.trim().toLowerCase() === text);
+    const task = picked.kind === 'task'
+      ? {id: picked.id!}
+      : picked.kind ? undefined : this.suggestions().find(s => s.kind === 'task' && s.text.trim().toLowerCase() === text);
+    const cat = picked.kind === 'category'
+      ? {id: picked.id!, color: picked.color}
+      : picked.kind ? undefined : this.suggestions().find(s => s.kind === 'category' && s.text.trim().toLowerCase() === text);
     this.commit(r => {
       const b = r.blocks[index];
       const oldLabel = b.label;
@@ -244,6 +276,29 @@ export class FocusComponent {
         delete r.quotas[oldLabel];
       }
     });
+  }
+
+  // ---------- sounds ----------
+
+  setSound(slot: SoundSlot, id: string) {
+    this.soundError.set(null);
+    this.commit(r => r[slot === 'warn' ? 'warnSound' : 'switchSound'] = id);
+    if (id !== SOUND_CUSTOM || this.sound.customNames()[slot]) this.testSound(slot);
+  }
+
+  async uploadSound(slot: SoundSlot, input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const error = await this.sound.setCustom(slot, file);
+    this.soundError.set(error);
+    if (error) return;
+    this.setSound(slot, SOUND_CUSTOM);
+  }
+
+  testSound(slot: SoundSlot) {
+    if (slot === 'warn') this.engine.testWarning();
+    else this.engine.testSwitch();
   }
 
   setUrl(index: number, url: string) {
