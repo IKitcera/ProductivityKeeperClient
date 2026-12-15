@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
 import {CdkDragDrop, DragDropModule, moveItemInArray} from '@angular/cdk/drag-drop';
 import {of} from 'rxjs';
@@ -21,9 +21,11 @@ import {
 } from '../../core/services/focus/focus.models';
 import {TaskService} from '../../core/services/taskService';
 import {DialogService} from '../../core/services/dialog.service';
+import {FocusTaskLinkService} from '../../core/services/focus/focus-task-link.service';
+import {TaskSessionService} from '../../core/services/task-session.service';
 
 interface Suggestion {
-  kind: 'task' | 'category';
+  kind: 'task' | 'category' | 'subcategory';
   id: number;
   text: string;
   color?: string;
@@ -43,6 +45,9 @@ export class FocusComponent {
   private readonly tasks = inject(TaskService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialogs = inject(DialogService);
+  private readonly link = inject(FocusTaskLinkService);
+  private readonly sessions = inject(TaskSessionService);
+  private readonly session = toSignal(this.sessions.session$, {initialValue: this.sessions.session});
 
   readonly title = FOCUS_LABEL;
   readonly snoozeOptions = SNOOZE_MINUTES;
@@ -76,6 +81,22 @@ export class FocusComponent {
   /** «new routine» form: null = closed */
   readonly newRoutineName = signal<string | null>(null);
   readonly copyCurrent = signal(true);
+
+  /** the running task and what focus is doing to it, for the line under the clock */
+  readonly taskLine = computed(() => {
+    const s = this.session();
+    if (!s) return null;
+    const state = this.link.state();
+    if (state === 'off') return {text: `Задача «${s.taskText}» рахується окремо`, cls: ''};
+    if (s.runningSince == null) {
+      return s.pausedByFocus
+        ? {text: `Задачу «${s.taskText}» поставив на паузу фокус — продовжиться сам, коли почнеться підходящий блок`, cls: 'is-paused'}
+        : {text: `Задача «${s.taskText}» на паузі (ти сам)`, cls: 'is-paused'};
+    }
+    return state === 'work'
+      ? {text: `Задача «${s.taskText}» рахується у цьому блоці`, cls: 'is-on'}
+      : {text: `Задача «${s.taskText}» іде, хоча блок інший — ти запустив її вручну`, cls: ''};
+  });
 
   readonly progress = computed(() => {
     const r = this.run();
@@ -161,7 +182,8 @@ export class FocusComponent {
               tasks.push({kind: 'task', id: t.id, text: t.text});
             }
           }
-          if (tasks.length) subs.push({kind: 'subcategory', id: s.id, text: s.name, children: tasks});
+          list.push({kind: 'subcategory', id: s.id, text: s.name});
+          subs.push({kind: 'subcategory', id: s.id, text: s.name, children: tasks});
         }
         tree.push({kind: 'category', id: c.id, text: c.name, color, children: subs});
       }
@@ -260,15 +282,19 @@ export class FocusComponent {
     const task = picked.kind === 'task'
       ? {id: picked.id!}
       : picked.kind ? undefined : this.suggestions().find(s => s.kind === 'task' && s.text.trim().toLowerCase() === text);
+    const sub = picked.kind === 'subcategory'
+      ? {id: picked.id!}
+      : picked.kind ? undefined : this.suggestions().find(s => s.kind === 'subcategory' && s.text.trim().toLowerCase() === text);
     const cat = picked.kind === 'category'
       ? {id: picked.id!, color: picked.color}
-      : picked.kind ? undefined : this.suggestions().find(s => s.kind === 'category' && s.text.trim().toLowerCase() === text);
+      : picked.kind || sub ? undefined : this.suggestions().find(s => s.kind === 'category' && s.text.trim().toLowerCase() === text);
     this.commit(r => {
       const b = r.blocks[index];
       const oldLabel = b.label;
       b.label = label;
       b.taskId = task?.id ?? null;
-      b.categoryId = task ? null : cat?.id ?? null;
+      b.subcategoryId = task ? null : sub?.id ?? null;
+      b.categoryId = task || sub ? null : cat?.id ?? null;
       if (cat?.color && !task) b.color = cat.color;
       // carry the quota over when a label is renamed and nothing else uses the old one
       if (oldLabel && oldLabel !== label && r.quotas[oldLabel] && !r.blocks.some(x => x.label === oldLabel)) {
@@ -316,6 +342,7 @@ export class FocusComponent {
 
   mappedText(b: FocusBlock): string | null {
     if (b.taskId) return 'задача';
+    if (b.subcategoryId) return 'підкатегорія';
     if (b.categoryId) return 'категорія';
     return null;
   }

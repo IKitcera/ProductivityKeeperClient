@@ -22,7 +22,7 @@ export interface PickerNode {
 export interface PickedLabel {
   label: string;
   /** set when a category or task was picked from the tree; absent for typed text */
-  kind?: 'category' | 'task';
+  kind?: 'category' | 'subcategory' | 'task';
   id?: number;
   color?: string;
 }
@@ -163,10 +163,6 @@ export class FocusLabelPickerComponent {
 
   choose(row: Row) {
     const n = row.node;
-    if (n.kind === 'subcategory') {
-      this.toggle(row);
-      return;
-    }
     this.text.set(n.text);
     this.picked.emit({label: n.text, kind: n.kind, id: n.id, color: n.color});
     this.close();
@@ -182,7 +178,7 @@ export class FocusLabelPickerComponent {
   }
 
   kindText(kind: PickerNode['kind']) {
-    return kind === 'task' ? 'задача' : kind === 'category' ? 'категорія' : '';
+    return kind === 'task' ? 'задача' : kind === 'category' ? 'категорія' : 'підкатегорія';
   }
 
   private commitText() {
@@ -199,7 +195,7 @@ export class FocusLabelPickerComponent {
 
   /** while searching: the first row that matches itself (not just through a child) */
   private firstPickable(): number {
-    return this.rows().findIndex(r => r.node.kind !== 'subcategory' && r.parts[1] !== '');
+    return this.rows().findIndex(r => r.parts[1] !== '');
   }
 }
 

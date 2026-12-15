@@ -52,7 +52,7 @@
     font-size: 0.9rem;
 
     &.is-active { background: rgba(255, 255, 255, 0.07); }
-    &.is-folder { color: var(--fc-dim, #9a9ca3); font-size: 0.82rem; }
+    &.is-folder { font-size: 0.88rem; }
   }
 
   &__toggle {

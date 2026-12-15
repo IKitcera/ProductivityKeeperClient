@@ -154,7 +154,7 @@
                         @if (task.executionDuration > 0 && !task.isChecked) {
                           <button class="icon-btn icon-btn--session"
                             [matTooltip]="(sessions.session$ | async)?.taskId === task.id ? 'Session running' : 'Start session'"
-                            (click)="startTaskSession(task)">
+                            (click)="startTaskSession(task, subcategory.id)">
                             <mat-icon>{{ (sessions.session$ | async)?.taskId === task.id ? 'timelapse' : 'play_arrow' }}</mat-icon>
                           </button>
                         }

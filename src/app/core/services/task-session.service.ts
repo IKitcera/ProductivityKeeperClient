@@ -18,6 +18,11 @@ export interface TaskSession {
   accumulatedMs: number;
   /** epoch ms the current run segment started; null while paused */
   runningSince: number | null;
+  /** where the task lives, so the focus routine can tell whether a block covers it */
+  categoryId?: number | null;
+  subcategoryId?: number | null;
+  /** paused by the focus routine (rest block, other work, step-away), not by hand: focus resumes it */
+  pausedByFocus?: boolean;
 }
 
 @Injectable({providedIn: 'root'})
@@ -41,30 +46,37 @@ export class TaskSessionService {
     return Math.floor((session.accumulatedMs + runningMs) / 1000);
   }
 
-  start(task: TaskItem): void {
+  start(task: TaskItem, where?: { categoryId?: number | null, subcategoryId?: number | null }): void {
     this.save({
       taskId: task.id,
       taskText: task.text,
       estimateSeconds: Math.round((task.executionDuration || 0) * 3600),
       accumulatedMs: 0,
-      runningSince: Date.now()
+      runningSince: Date.now(),
+      categoryId: where?.categoryId ?? null,
+      subcategoryId: where?.subcategoryId ?? null,
     });
   }
 
-  pause(): void {
+  /**
+   * `at` backdates the pause (the focus switch happened before we noticed, e.g. after sleep);
+   * `byFocus` marks it as the focus routine's pause, which the routine may undo.
+   */
+  pause(opts: { at?: number, byFocus?: boolean } = {}): void {
     const s = this.session;
     if (!s || s.runningSince == null) {
       return;
     }
-    this.save({...s, accumulatedMs: s.accumulatedMs + Date.now() - s.runningSince, runningSince: null});
+    const at = Math.min(Date.now(), Math.max(s.runningSince, opts.at ?? Date.now()));
+    this.save({...s, accumulatedMs: s.accumulatedMs + at - s.runningSince, runningSince: null, pausedByFocus: !!opts.byFocus});
   }
 
-  resume(): void {
+  resume(opts: { at?: number } = {}): void {
     const s = this.session;
     if (!s || s.runningSince != null) {
       return;
     }
-    this.save({...s, runningSince: Date.now()});
+    this.save({...s, runningSince: Math.min(Date.now(), opts.at ?? Date.now()), pausedByFocus: false});
   }
 
   /** ends the session and returns it with the final elapsed time */

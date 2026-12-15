@@ -1,3 +1,4 @@
+import {FocusTaskLinkService} from '../../core/services/focus/focus-task-link.service';
 import {Component, HostListener, OnDestroy, Output, ViewChild} from '@angular/core';
 import {Category} from "../../core/models/category.model";
 import {Subcategory} from "../../core/models/subcategory.model";
@@ -70,6 +71,7 @@ export class TaskListComponent implements OnDestroy {
               private toastr: ToastrService,
               private notificationsService: NotificationsService,
               public sessions: TaskSessionService,
+              private focusLink: FocusTaskLinkService,
               storageService: StorageService) {
 
     this.initData();
@@ -282,14 +284,17 @@ export class TaskListComponent implements OnDestroy {
     ).subscribe();
   }
 
-  startTaskSession(task: TaskItem) {
+  startTaskSession(task: TaskItem, subcategoryId: number) {
+    const where = {categoryId: this.activeCtg$.value?.id ?? null, subcategoryId};
     const current = this.sessions.session;
     if (current?.taskId === task.id) {
       this.sessions.resume();
+      this.focusLink.taskStarted();
       return;
     }
     if (!current) {
-      this.sessions.start(task);
+      this.sessions.start(task, where);
+      this.focusLink.taskStarted();
       return;
     }
     this.dialog.openSimpleConfirmationDialog(
@@ -299,7 +304,8 @@ export class TaskListComponent implements OnDestroy {
     ).subscribe(() => {
       const finished = this.sessions.finish();
       this.logSessionTime(finished.session.taskId, finished.seconds).subscribe();
-      this.sessions.start(task);
+      this.sessions.start(task, where);
+      this.focusLink.taskStarted();
     });
   }
 

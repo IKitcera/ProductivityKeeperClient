@@ -1,0 +1,114 @@
+import {computed, effect, inject, Injectable, untracked} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {FocusEngineService} from './focus-engine.service';
+import {FocusBlock, FocusRun, isRestLabel, NamedRoutine} from './focus.models';
+import {TaskSession, TaskSessionService} from '../task-session.service';
+
+/** what the focus routine says about the running task */
+export type LinkState =
+  | 'off'    // no day running, or nothing in the routine covers this task: the task runs on its own
+  | 'work'   // the current block covers the task
+  | 'away';  // rest, another kind of work, a meeting, or focus is paused
+
+/**
+ * Ties the task stopwatch to the focus cycle:
+ *  - when focus moves to rest / another kind of work / a meeting / a pause, the running task pauses;
+ *  - when a block that covers the task starts again, a task that FOCUS paused resumes (one you paused by hand stays paused);
+ *  - starting a task while focus is somewhere else jumps focus to the next block that covers it.
+ *
+ * A block covers a task when it is mapped to that task, its subcategory or its category; an unmapped block
+ * covers everything except rests (it is just "work").
+ * A manual resume sticks until the next focus switch.
+ */
+@Injectable({providedIn: 'root'})
+export class FocusTaskLinkService {
+  private readonly engine = inject(FocusEngineService);
+  private readonly sessions = inject(TaskSessionService);
+  private readonly session = toSignal(this.sessions.session$, {initialValue: this.sessions.session});
+
+  /** for the UI: how the running task relates to focus right now */
+  readonly state = computed<LinkState>(() => this.stateOf(this.engine.run(), this.engine.routine(), this.session()));
+
+  private lastSig = '';
+
+  constructor() {
+    effect(() => {
+      const run = this.engine.run();
+      const routine = this.engine.routine();
+      const session = this.session();
+      untracked(() => this.sync(run, routine, session));
+    });
+  }
+
+  /**
+   * The user started (or resumed) a task from the task list. Working on it means being back:
+   * an away focus is resumed, and in flexible mode focus jumps to a block that covers the task.
+   */
+  taskStarted(): void {
+    const session = this.sessions.session;
+    const run = this.engine.run();
+    if (!session || !run || run.finished || run.waitingUntil) return;
+    const routine = this.engine.routine();
+    if (this.stateOf(run, routine, session) === 'off') return;
+
+    if (!run.startedAt) this.engine.resume();
+    const now = this.engine.run();
+    if (!now || this.stateOf(now, routine, session) === 'work') return;
+
+    const index = this.nextCovering(now, routine, session);
+    if (index !== null && this.engine.jumpTo(index)) return;
+    // fixed hours (or a meeting): the task waits until a covering block begins
+    this.sessions.pause({byFocus: true});
+  }
+
+  // ---------------------------------------------------------------------------
+
+  private sync(run: FocusRun | null, routine: NamedRoutine, session: TaskSession | null): void {
+    if (!session) {
+      this.lastSig = '';
+      return;
+    }
+    const state = this.stateOf(run, routine, session);
+    const sig = state === 'off' || !run ? 'off' : `${state}:${run.runId}:${run.seq}:${run.startedAt ? 1 : 0}`;
+    if (sig === this.lastSig) return;
+    this.lastSig = sig;
+
+    if (state === 'away' && session.runningSince != null) {
+      // backdate to when focus actually moved (a catch-up after sleep notices late)
+      this.sessions.pause({at: run?.startedAt ?? run?.updatedAt, byFocus: true});
+    } else if (state === 'work' && session.runningSince == null && session.pausedByFocus) {
+      this.sessions.resume({at: run?.startedAt ?? undefined});
+    }
+  }
+
+  private stateOf(run: FocusRun | null, routine: NamedRoutine, session: TaskSession | null): LinkState {
+    if (!session || !run || run.finished || run.waitingUntil) return 'off';
+    // a routine where nothing covers this task: don't fight the user
+    if (!routine.blocks.some(b => this.covers(b, session))) return 'off';
+    if (!run.startedAt) return 'away';
+    if (run.inserted || run.index === -1) return 'away';
+    const block = routine.blocks.find(b => b.id === run.blockId);
+    if (!block) return 'off';
+    return this.covers(block, session) ? 'work' : 'away';
+  }
+
+  covers(block: FocusBlock, session: Pick<TaskSession, 'taskId' | 'categoryId' | 'subcategoryId'>): boolean {
+    if (block.taskId) return block.taskId === session.taskId;
+    if (block.subcategoryId) return block.subcategoryId === session.subcategoryId;
+    if (block.categoryId) return block.categoryId === session.categoryId;
+    return !isRestLabel(block.label);
+  }
+
+  /** the next block (in the order of the routine, wrapping) that covers the task; most specific mapping first */
+  private nextCovering(run: FocusRun, routine: NamedRoutine, session: TaskSession): number | null {
+    const n = routine.blocks.length;
+    const from = routine.blocks.findIndex(b => b.id === run.blockId);
+    const candidates: number[] = [];
+    for (let k = 1; k <= n; k++) {
+      const i = (((from < 0 ? -1 : from) + k) % n + n) % n;
+      if (this.covers(routine.blocks[i], session)) candidates.push(i);
+    }
+    const mapped = (i: number) => !!(routine.blocks[i].taskId || routine.blocks[i].subcategoryId || routine.blocks[i].categoryId);
+    return candidates.find(mapped) ?? candidates[0] ?? null;
+  }
+}

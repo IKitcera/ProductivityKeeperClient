@@ -21,6 +21,7 @@ export interface FocusBlock {
   /** auto-mapped from the label: time of this block is added to the task */
   taskId?: number | null;
   categoryId?: number | null;
+  subcategoryId?: number | null;
   action?: FocusBlockAction | null;
 }
 
@@ -238,6 +239,11 @@ export function randomGuid(): string {
 }
 
 /** m:ss or h:mm:ss */
+/** a block that is a break: its label says so */
+export function isRestLabel(label: string): boolean {
+  return /відпоч|перерв|rest|break|пауза|обід|lunch/i.test(label);
+}
+
 export function formatClock(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));
   const h = Math.floor(s / 3600);

@@ -22,6 +22,11 @@
       </div>
       <div class="fc-timer__clock" [class.is-up]="engine.remaining() === null">{{ engine.clock() }}</div>
       <div class="fc-timer__bar"><div class="fc-timer__fill" [style.transform]="'scaleX(' + progress() + ')'"></div></div>
+      @if (taskLine(); as t) {
+        <div class="fc-tasklink" [class.is-paused]="t.cls === 'is-paused'" [class.is-on]="t.cls === 'is-on'" role="status">
+          <span class="fc-tasklink__dot" aria-hidden="true"></span>{{ t.text }}
+        </div>
+      }
       <div class="fc-timer__meta">
         @if (statusText()) {
           <span class="fc-timer__status">{{ statusText() }}</span>

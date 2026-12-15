@@ -152,7 +152,7 @@ export class TimerRunService implements OnDestroy {
       src: 'keeper-timer',
       timer: r ? {label: r.label, goal: r.goal, base: r.base, startedAt: r.startedAt} : null,
       session: s ? {
-        label: s.taskText,
+        label: s.pausedByFocus ? `${s.taskText} · ⏸ фокус` : s.taskText,
         goal: s.estimateSeconds,
         base: Math.floor(s.accumulatedMs / 1000),
         startedAt: s.runningSince,

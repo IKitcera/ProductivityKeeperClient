@@ -1,3 +1,4 @@
+import {FocusTaskLinkService} from './core/services/focus/focus-task-link.service';
 import {Component, Inject, isDevMode, ViewChild, DOCUMENT, OnDestroy} from '@angular/core';
 import {SwUpdate} from "@angular/service-worker";
 import {AuthService} from "./core/services/authServices";
@@ -45,6 +46,7 @@ export class AppComponent implements OnDestroy {
     @Inject(DOCUMENT) document: Document,
     _timerRun: TimerRunService, // created eagerly: keeps a running timer ticking on every page
     _focus: FocusEngineService, // same for the focus routine timer: switches and sounds on every page
+    _focusLink: FocusTaskLinkService, // focus pauses / resumes the task stopwatch on every page
   ) {
     console.log(isDevMode())
     const existingTheme = storageService.retrieveProp<Theme>(

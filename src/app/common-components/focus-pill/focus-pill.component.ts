@@ -13,6 +13,8 @@ interface StopwatchPill {
   label: string;
   running: boolean;
   clock: string;
+  /** paused by the focus routine, not by hand */
+  byFocus?: boolean;
 }
 
 /**
@@ -31,6 +33,9 @@ interface StopwatchPill {
         <a class="pill__body" routerLink="/" [title]="t.kind === 'timer' ? 'Таймер — відкрити задачі' : 'Сесія по задачі — відкрити задачі'">
           <span class="pill__dot" [class.is-off]="!t.running"></span>
           <span class="pill__label">{{ t.label }}</span>
+          @if (t.byFocus) {
+            <span class="pill__badge" title="Поставлено на паузу фокусом — продовжиться само">⏸ фокус</span>
+          }
           <span class="pill__clock" [class.is-paused]="!t.running">{{ t.clock }}</span>
         </a>
         <button type="button" class="pill__btn" (click)="toggle(t.kind)"
@@ -116,6 +121,14 @@ interface StopwatchPill {
     .pill--stopwatch { --block-color: #a78bfa; }
     .pill--stopwatch.is-session { --block-color: #35c98c; }
     .pill__dot.is-off { opacity: 0.35; }
+    .pill__badge {
+      font-size: 0.7rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      color: #f5a524;
+      background: color-mix(in srgb, #f5a524 16%, transparent);
+      white-space: nowrap;
+    }
     .pill__clock {
       font-family: var(--font-mono, ui-monospace, monospace);
       font-variant-numeric: tabular-nums;
@@ -171,7 +184,10 @@ export class FocusPillComponent {
     }
     const s = this.sessions.session;
     if (s) {
-      pills.push({kind: 'session', label: s.taskText || 'Задача', running: this.sessions.isRunning, clock: formatClock(this.sessions.elapsedSeconds())});
+      pills.push({
+        kind: 'session', label: s.taskText || 'Задача', running: this.sessions.isRunning,
+        clock: formatClock(this.sessions.elapsedSeconds()), byFocus: !!s.pausedByFocus && !this.sessions.isRunning,
+      });
     }
     return pills;
   });

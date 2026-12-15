@@ -17,6 +17,7 @@ import {
   formatClock,
   formatDuration,
   guidFrom,
+  isRestLabel,
   localDay,
   randomGuid,
   SnoozeReason,
@@ -25,7 +26,7 @@ import {
 
 const POLL_MS = 20_000;
 const STATS_MS = 5 * 60_000;
-const REST_RE = /відпоч|перерв|rest|break|пауза|обід|lunch/i;
+const REST_RE = {test: isRestLabel};
 
 /** a block as the run needs it: from the routine, or an inserted ad-hoc one */
 interface BlockRef {
@@ -284,6 +285,24 @@ export class FocusEngineService implements OnDestroy {
     const now = Date.now();
     this.emit('skip', r, 0, null, now);
     this.advance(r, now, true);
+  }
+
+  /**
+   * Flexible mode: leaves the current block for `index` right now (a task was started
+   * that belongs there). Returns false when it can't (no day running, a meeting, fixed hours).
+   */
+  jumpTo(index: number): boolean {
+    const r = this.run();
+    const block = this.routine().blocks[index];
+    if (!r || !block || r.finished || r.inserted || this.routine().mode === 'fixed') return false;
+    if (r.index === index) return true;
+    const now = Date.now();
+    const closed = this.closeSegment(r, now);
+    const next = this.enterFlexible(index, now, !!r.startedAt, closed);
+    this.emit('switch', next, 0, 'skip', now, guidFrom(`sw:${r.runId}:${r.seq}`));
+    this.setRun(next);
+    this.announce(next);
+    return true;
   }
 
   stop(): void {
