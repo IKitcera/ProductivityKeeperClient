@@ -42,14 +42,23 @@ export class FocusTaskLinkService {
 
   /**
    * The user started (or resumed) a task from the task list. Working on it means being back:
-   * an away focus is resumed, and in flexible mode focus jumps to a block that covers the task.
+   * no day running -> the day starts; focus paused -> resumed; and in flexible mode focus
+   * jumps to a block that covers the task.
    */
   taskStarted(): void {
     const session = this.sessions.session;
-    const run = this.engine.run();
-    if (!session || !run || run.finished || run.waitingUntil) return;
+    if (!session) return;
     const routine = this.engine.routine();
-    if (this.stateOf(run, routine, session) === 'off') return;
+    // nothing in the routine is about this task: the task runs on its own
+    if (!routine.blocks.some(b => this.covers(b, session))) return;
+
+    // no day running (or the last one is over): starting a task starts the day
+    let run = this.engine.run();
+    if (!run || run.finished) {
+      this.engine.start();
+      run = this.engine.run();
+    }
+    if (!run || run.finished || run.waitingUntil) return;
 
     if (!run.startedAt) this.engine.resume();
     const now = this.engine.run();
