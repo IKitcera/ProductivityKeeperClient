@@ -12,6 +12,7 @@ import {
   FOCUS_LABEL,
   FocusBlock,
   FocusMode,
+  CoverRef,
   FocusRoutine,
   formatClock,
   formatDuration,
@@ -23,13 +24,6 @@ import {TaskService} from '../../core/services/taskService';
 import {DialogService} from '../../core/services/dialog.service';
 import {FocusTaskLinkService} from '../../core/services/focus/focus-task-link.service';
 import {TaskSessionService} from '../../core/services/task-session.service';
-
-interface Suggestion {
-  kind: 'task' | 'category' | 'subcategory';
-  id: number;
-  text: string;
-  color?: string;
-}
 
 @Component({
   selector: 'app-focus',
@@ -63,7 +57,6 @@ export class FocusComponent {
   readonly draft = signal<FocusRoutine>(structuredClone(this.engine.routine()));
   readonly snoozeReason = signal<SnoozeReason>('none');
   readonly insertLabel = signal('Мітинг');
-  readonly suggestions = signal<Suggestion[]>([]);
   /** categories > subcategories > open tasks, for the label picker */
   readonly tree = signal<PickerNode[]>([]);
   readonly soundOptions = SOUND_OPTIONS;
@@ -166,28 +159,23 @@ export class FocusComponent {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(unit => {
       if (!unit) return;
-      const list: Suggestion[] = [];
       const tree: PickerNode[] = [];
       const seen = new Set<number>();
       for (const c of unit.categories ?? []) {
         const color = (c as any).color ?? c.colorHex;
-        list.push({kind: 'category', id: c.id, text: c.name, color});
         const subs: PickerNode[] = [];
         for (const s of c.subcategories ?? []) {
           const tasks: PickerNode[] = [];
           for (const t of (s as any).tasks ?? []) {
             if (!t.isChecked && !seen.has(t.id)) {
               seen.add(t.id);
-              list.push({kind: 'task', id: t.id, text: t.text});
-              tasks.push({kind: 'task', id: t.id, text: t.text});
+                    tasks.push({kind: 'task', id: t.id, text: t.text});
             }
           }
-          list.push({kind: 'subcategory', id: s.id, text: s.name});
-          subs.push({kind: 'subcategory', id: s.id, text: s.name, children: tasks});
+            subs.push({kind: 'subcategory', id: s.id, text: s.name, children: tasks});
         }
         tree.push({kind: 'category', id: c.id, text: c.name, color, children: subs});
       }
-      this.suggestions.set(list);
       this.tree.set(tree);
     });
   }
@@ -272,36 +260,51 @@ export class FocusComponent {
     this.commit(r => Object.assign(r.blocks[index], patch));
   }
 
-  /**
-   * A pick from the tree binds the block to that task / category; typed text binds
-   * it when it exactly matches a task or category name.
-   */
-  setLabel(index: number, picked: PickedLabel) {
-    const label = picked.label;
-    const text = label.trim().toLowerCase();
-    const task = picked.kind === 'task'
-      ? {id: picked.id!}
-      : picked.kind ? undefined : this.suggestions().find(s => s.kind === 'task' && s.text.trim().toLowerCase() === text);
-    const sub = picked.kind === 'subcategory'
-      ? {id: picked.id!}
-      : picked.kind ? undefined : this.suggestions().find(s => s.kind === 'subcategory' && s.text.trim().toLowerCase() === text);
-    const cat = picked.kind === 'category'
-      ? {id: picked.id!, color: picked.color}
-      : picked.kind || sub ? undefined : this.suggestions().find(s => s.kind === 'category' && s.text.trim().toLowerCase() === text);
+  /** the name is just a name (and the key of the daily quota) */
+  setLabel(index: number, label: string) {
     this.commit(r => {
       const b = r.blocks[index];
       const oldLabel = b.label;
       b.label = label;
-      b.taskId = task?.id ?? null;
-      b.subcategoryId = task ? null : sub?.id ?? null;
-      b.categoryId = task || sub ? null : cat?.id ?? null;
-      if (cat?.color && !task) b.color = cat.color;
       // carry the quota over when a label is renamed and nothing else uses the old one
       if (oldLabel && oldLabel !== label && r.quotas[oldLabel] && !r.blocks.some(x => x.label === oldLabel)) {
         r.quotas[label.trim()] = r.quotas[oldLabel];
         delete r.quotas[oldLabel];
       }
     });
+  }
+
+  /** a category, subcategory or task the block covers (see FocusTaskLinkService) */
+  addCover(index: number, picked: PickedLabel) {
+    if (!picked.kind || picked.id === undefined) return;
+    const cover: CoverRef = {kind: picked.kind, id: picked.id, text: picked.label, color: picked.color};
+    this.commit(r => {
+      const b = r.blocks[index];
+      const covers = b.covers ?? [];
+      if (covers.some(c => c.kind === cover.kind && c.id === cover.id)) return;
+      b.covers = [...covers, cover];
+      // an empty block takes the name of the first thing it covers
+      if (!b.label.trim()) b.label = cover.text;
+      this.syncTaskId(b);
+    });
+  }
+
+  removeCover(index: number, at: number) {
+    this.commit(r => {
+      const b = r.blocks[index];
+      b.covers = (b.covers ?? []).filter((_, i) => i !== at);
+      this.syncTaskId(b);
+    });
+  }
+
+  /** the server adds a block's time to a task only when the block is about that one task */
+  private syncTaskId(b: FocusBlock) {
+    const only = b.covers?.length === 1 && b.covers[0].kind === 'task' ? b.covers[0].id : null;
+    b.taskId = only;
+  }
+
+  kindText(kind: CoverRef['kind']) {
+    return kind === 'task' ? 'задача' : kind === 'subcategory' ? 'підкатегорія' : 'категорія';
   }
 
   // ---------- sounds ----------
@@ -338,13 +341,6 @@ export class FocusComponent {
       if (h) r.quotas[label] = h;
       else delete r.quotas[label];
     });
-  }
-
-  mappedText(b: FocusBlock): string | null {
-    if (b.taskId) return 'задача';
-    if (b.subcategoryId) return 'підкатегорія';
-    if (b.categoryId) return 'категорія';
-    return null;
   }
 
   trackBlock = (_: number, b: FocusBlock) => b.id;

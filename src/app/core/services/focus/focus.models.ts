@@ -13,13 +13,28 @@ export interface FocusBlockAction {
   url: string;
 }
 
+/** something a block covers: a category, a subcategory or one task */
+export interface CoverRef {
+  kind: 'category' | 'subcategory' | 'task';
+  id: number;
+  /** the name when it was added (shown on the chip) */
+  text: string;
+  color?: string;
+}
+
 export interface FocusBlock {
   id: string;
   label: string;
   minutes: number;
   color: string;
-  /** auto-mapped from the label: time of this block is added to the task */
+  /**
+   * What the block covers. A task of these runs in step with the block: it pauses when focus
+   * leaves a covering block and resumes in one. Empty = plain work (any task, but not a rest).
+   */
+  covers?: CoverRef[];
+  /** set only when the block covers exactly one task: its time is added to that task on the server */
   taskId?: number | null;
+  /** old single mapping, migrated into `covers` on load */
   categoryId?: number | null;
   subcategoryId?: number | null;
   action?: FocusBlockAction | null;
@@ -174,18 +189,33 @@ export function defaultLibrary(): FocusLibrary {
  * Accepts what may be stored: a library, or a single routine from before routines
  * could be named (it becomes «Основний»). Anything else -> null.
  */
+/** a block saved with the old single mapping (set from its label) gets it as a cover */
+export function normalizeBlock(b: FocusBlock): FocusBlock {
+  if (b.covers) return b;
+  const covers: CoverRef[] = [];
+  const text = b.label;
+  if (b.taskId) covers.push({kind: 'task', id: b.taskId, text});
+  else if (b.subcategoryId) covers.push({kind: 'subcategory', id: b.subcategoryId, text});
+  else if (b.categoryId) covers.push({kind: 'category', id: b.categoryId, text});
+  return {...b, covers, categoryId: null, subcategoryId: null};
+}
+
 export function toLibrary(raw: unknown): FocusLibrary | null {
   const v = raw as Partial<FocusLibrary & FocusRoutine> | null;
   if (v && Array.isArray(v.routines) && v.routines.length) {
     const routines = v.routines
       .filter(r => r && Array.isArray(r.blocks))
-      .map((r, i) => ({...DEFAULT_ROUTINE, ...r, id: r.id || uid(), name: r.name || `Розклад ${i + 1}`}));
+      .map((r, i) => ({
+        ...DEFAULT_ROUTINE, ...r, id: r.id || uid(), name: r.name || `Розклад ${i + 1}`,
+        blocks: r.blocks.map(normalizeBlock),
+      }));
     if (!routines.length) return null;
     const activeId = routines.some(r => r.id === v.activeId) ? v.activeId! : routines[0].id;
     return {routines, activeId};
   }
   if (v && Array.isArray(v.blocks)) {
-    return {routines: [{...DEFAULT_ROUTINE, ...(v as FocusRoutine), id: 'main', name: 'Основний'}], activeId: 'main'};
+    const single = v as FocusRoutine;
+    return {routines: [{...DEFAULT_ROUTINE, ...single, blocks: single.blocks.map(normalizeBlock), id: 'main', name: 'Основний'}], activeId: 'main'};
   }
   return null;
 }

@@ -655,3 +655,51 @@
   &.is-paused { color: var(--fc-ink); background: color-mix(in srgb, #f5a524 14%, transparent); }
   &.is-paused .fc-tasklink__dot { background: #f5a524; }
 }
+
+/* ---------------- what a block covers ---------------- */
+
+.fc-block__covers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+
+  &-label { color: var(--fc-dim); margin-right: 2px; }
+}
+
+.fc-block__adder {
+  flex: 1;
+  min-width: 190px;
+  max-width: 320px;
+}
+
+.fc-cover {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 4px 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--fc-line);
+  background: color-mix(in srgb, var(--fc-ink) 5%, transparent);
+
+  &__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+  &__kind { flex: none; color: var(--fc-dim); font-size: 0.7rem; }
+  &__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  &__x {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--fc-dim);
+    cursor: pointer;
+    font-size: 0.7rem;
+
+    &:hover { color: var(--fc-ink); background: color-mix(in srgb, var(--fc-ink) 10%, transparent); }
+  }
+}

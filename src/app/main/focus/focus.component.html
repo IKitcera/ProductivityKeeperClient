@@ -212,9 +212,9 @@
                    (change)="updateBlock(i, {color: $any($event.target).value})" aria-label="Колір">
             <div class="fc-block__main">
               <div class="fc-block__line">
-                <app-focus-label-picker class="fc-block__label" [value]="b.label" [tree]="tree()"
-                                        placeholder="Назва або пошук задачі / категорії"
-                                        (picked)="setLabel(i, $event)" />
+                <input class="fc-input fc-block__label" [ngModel]="b.label"
+                       (change)="setLabel(i, $any($event.target).value)" placeholder="Назва (робота, відпочинок…)"
+                       aria-label="Назва блоку">
                 <label class="fc-block__mins">
                   <input class="fc-input fc-input--num" type="number" min="1" max="600" [ngModel]="b.minutes"
                          (change)="updateBlock(i, {minutes: +$any($event.target).value || 1})" aria-label="Хвилин">
@@ -225,13 +225,30 @@
                 @if (draft().mode === 'fixed') {
                   <span class="fc-block__time">{{ startTimes()[i] }}</span>
                 }
-                @if (mappedText(b); as mapped) {
-                  <span class="fc-badge fc-badge--map">↔ {{ mapped }}</span>
-                }
                 <input class="fc-input fc-input--url" [ngModel]="b.action?.url ?? ''"
                        (change)="setUrl(i, $any($event.target).value)"
                        placeholder="посилання при старті (необов'язково)" aria-label="Посилання">
               </div>
+              <div class="fc-block__covers">
+              <span class="fc-block__covers-label">Охоплює</span>
+              @for (c of b.covers ?? []; track c.kind + c.id; let ci = $index) {
+                <span class="fc-cover" [class.fc-cover--task]="c.kind === 'task'" [title]="kindText(c.kind)">
+                  @if (c.color) {
+                    <span class="fc-cover__dot" [style.background]="c.color" aria-hidden="true"></span>
+                  }
+                  <span class="fc-cover__kind">{{ kindText(c.kind) }}</span>
+                  <span class="fc-cover__text">{{ c.text }}</span>
+                  <button type="button" class="fc-cover__x" (click)="removeCover(i, ci)"
+                          [attr.aria-label]="'Прибрати ' + c.text">✕</button>
+                </span>
+              }
+              <app-focus-label-picker class="fc-block__adder" [adder]="true" [tree]="tree()"
+                                      placeholder="＋ категорія / підкатегорія / задача"
+                                      (picked)="addCover(i, $event)" />
+              @if (!(b.covers?.length)) {
+                <span class="fc-hint">нічого — будь-яка задача, крім відпочинку</span>
+              }
+            </div>
             </div>
             <div class="fc-block__tools">
               <button type="button" class="fc-icon-btn" (click)="duplicateBlock(i)" aria-label="Дублювати блок"

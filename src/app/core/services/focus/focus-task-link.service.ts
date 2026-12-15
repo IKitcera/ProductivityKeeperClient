@@ -93,10 +93,12 @@ export class FocusTaskLinkService {
   }
 
   covers(block: FocusBlock, session: Pick<TaskSession, 'taskId' | 'categoryId' | 'subcategoryId'>): boolean {
-    if (block.taskId) return block.taskId === session.taskId;
-    if (block.subcategoryId) return block.subcategoryId === session.subcategoryId;
-    if (block.categoryId) return block.categoryId === session.categoryId;
-    return !isRestLabel(block.label);
+    const covers = block.covers ?? [];
+    if (!covers.length) return !isRestLabel(block.label);
+    return covers.some(c =>
+      c.kind === 'task' ? c.id === session.taskId
+        : c.kind === 'subcategory' ? c.id === session.subcategoryId
+          : c.id === session.categoryId);
   }
 
   /** the next block (in the order of the routine, wrapping) that covers the task; most specific mapping first */
@@ -108,7 +110,7 @@ export class FocusTaskLinkService {
       const i = (((from < 0 ? -1 : from) + k) % n + n) % n;
       if (this.covers(routine.blocks[i], session)) candidates.push(i);
     }
-    const mapped = (i: number) => !!(routine.blocks[i].taskId || routine.blocks[i].subcategoryId || routine.blocks[i].categoryId);
+    const mapped = (i: number) => !!routine.blocks[i].covers?.length;
     return candidates.find(mapped) ?? candidates[0] ?? null;
   }
 }

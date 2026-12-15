@@ -54,6 +54,8 @@ export class FocusLabelPickerComponent {
   readonly value = input('');
   readonly tree = input<PickerNode[]>([]);
   readonly placeholder = input('');
+  /** adder mode: a pick is emitted and the field empties; typed text is never kept */
+  readonly adder = input(false);
   readonly picked = output<PickedLabel>();
 
   readonly panelId = `fc-lp-${nextId++}`;
@@ -143,6 +145,7 @@ export class FocusLabelPickerComponent {
         e.preventDefault();
         const row = rows[this.active()];
         if (this.isOpen() && row) this.choose(row);
+        else if (this.adder()) this.close();
         else this.commitText();
         break;
       }
@@ -163,7 +166,7 @@ export class FocusLabelPickerComponent {
 
   choose(row: Row) {
     const n = row.node;
-    this.text.set(n.text);
+    this.text.set(this.adder() ? '' : n.text);
     this.picked.emit({label: n.text, kind: n.kind, id: n.id, color: n.color});
     this.close();
   }
@@ -182,6 +185,11 @@ export class FocusLabelPickerComponent {
   }
 
   private commitText() {
+    if (this.adder()) {
+      this.text.set('');
+      this.close();
+      return;
+    }
     const text = this.text().trim();
     if (text !== this.value().trim()) this.picked.emit({label: text});
     this.close();
