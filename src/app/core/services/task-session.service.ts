@@ -71,12 +71,20 @@ export class TaskSessionService {
     this.save({...s, accumulatedMs: s.accumulatedMs + at - s.runningSince, runningSince: null, pausedByFocus: !!opts.byFocus});
   }
 
-  resume(opts: { at?: number } = {}): void {
+  resume(opts: { at?: number, where?: { categoryId?: number | null, subcategoryId?: number | null } } = {}): void {
     const s = this.session;
-    if (!s || s.runningSince != null) {
+    if (!s) {
       return;
     }
-    this.save({...s, runningSince: Math.min(Date.now(), opts.at ?? Date.now()), pausedByFocus: false});
+    // a session saved before the ids were tracked learns where its task lives, so focus can match it
+    const where = opts.where && s.categoryId == null && s.subcategoryId == null
+      ? {categoryId: opts.where.categoryId ?? null, subcategoryId: opts.where.subcategoryId ?? null}
+      : {};
+    if (s.runningSince != null) {
+      if (Object.keys(where).length) this.save({...s, ...where});
+      return;
+    }
+    this.save({...s, ...where, runningSince: Math.min(Date.now(), opts.at ?? Date.now()), pausedByFocus: false});
   }
 
   /** ends the session and returns it with the final elapsed time */

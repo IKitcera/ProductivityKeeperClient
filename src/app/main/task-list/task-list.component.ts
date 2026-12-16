@@ -288,7 +288,7 @@ export class TaskListComponent implements OnDestroy {
     const where = {categoryId: this.activeCtg$.value?.id ?? null, subcategoryId};
     const current = this.sessions.session;
     if (current?.taskId === task.id) {
-      this.sessions.resume();
+      this.sessions.resume({where});
       this.focusLink.taskStarted();
       return;
     }
