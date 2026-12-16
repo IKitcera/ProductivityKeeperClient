@@ -10,6 +10,15 @@ import {StorageConstants} from "../constants/storage-constants";
  * Elapsed time is derived from timestamps rather than a ticking counter, so a
  * reload, a closed tab or a sleeping phone doesn't lose any of it.
  */
+function placesOf(task: TaskItem, where?: { categoryId?: number | null, subcategoryId?: number | null }) {
+  const subs = task.subcategories ?? [];
+  const uniq = (xs: (number | null | undefined)[]) => [...new Set(xs.filter((x): x is number => x != null))];
+  return {
+    categoryIds: uniq([where?.categoryId, ...subs.map(x => x.categoryId)]),
+    subcategoryIds: uniq([where?.subcategoryId, ...subs.map(x => x.id)]),
+  };
+}
+
 export interface TaskSession {
   taskId: number;
   taskText: string;
@@ -21,6 +30,9 @@ export interface TaskSession {
   /** where the task lives, so the focus routine can tell whether a block covers it */
   categoryId?: number | null;
   subcategoryId?: number | null;
+  /** EVERY place the task lives (a task can sit in several categories), so any matching block covers it */
+  categoryIds?: number[];
+  subcategoryIds?: number[];
   /** paused by the focus routine (rest block, other work, step-away), not by hand: focus resumes it */
   pausedByFocus?: boolean;
 }
@@ -55,7 +67,21 @@ export class TaskSessionService {
       runningSince: Date.now(),
       categoryId: where?.categoryId ?? null,
       subcategoryId: where?.subcategoryId ?? null,
+      ...placesOf(task, where),
     });
+  }
+
+  /** (re)learns where the running task lives, e.g. for a session saved by an older version */
+  locate(task: TaskItem, where?: { categoryId?: number | null, subcategoryId?: number | null }): void {
+    const s = this.session;
+    if (!s || s.taskId !== task.id) return;
+    const next = {
+      ...s,
+      categoryId: s.categoryId ?? where?.categoryId ?? null,
+      subcategoryId: s.subcategoryId ?? where?.subcategoryId ?? null,
+      ...placesOf(task, where),
+    };
+    if (JSON.stringify(next) !== JSON.stringify(s)) this.save(next);
   }
 
   /**
@@ -71,20 +97,12 @@ export class TaskSessionService {
     this.save({...s, accumulatedMs: s.accumulatedMs + at - s.runningSince, runningSince: null, pausedByFocus: !!opts.byFocus});
   }
 
-  resume(opts: { at?: number, where?: { categoryId?: number | null, subcategoryId?: number | null } } = {}): void {
+  resume(opts: { at?: number } = {}): void {
     const s = this.session;
-    if (!s) {
+    if (!s || s.runningSince != null) {
       return;
     }
-    // a session saved before the ids were tracked learns where its task lives, so focus can match it
-    const where = opts.where && s.categoryId == null && s.subcategoryId == null
-      ? {categoryId: opts.where.categoryId ?? null, subcategoryId: opts.where.subcategoryId ?? null}
-      : {};
-    if (s.runningSince != null) {
-      if (Object.keys(where).length) this.save({...s, ...where});
-      return;
-    }
-    this.save({...s, ...where, runningSince: Math.min(Date.now(), opts.at ?? Date.now()), pausedByFocus: false});
+    this.save({...s, runningSince: Math.min(Date.now(), opts.at ?? Date.now()), pausedByFocus: false});
   }
 
   /** ends the session and returns it with the final elapsed time */

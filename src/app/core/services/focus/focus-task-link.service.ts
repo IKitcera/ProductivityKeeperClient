@@ -101,14 +101,16 @@ export class FocusTaskLinkService {
     return this.covers(block, session) ? 'work' : 'away';
   }
 
-  covers(block: FocusBlock, session: Pick<TaskSession, 'taskId' | 'categoryId' | 'subcategoryId'>): boolean {
+  covers(block: FocusBlock, session: Pick<TaskSession, 'taskId' | 'categoryId' | 'subcategoryId' | 'categoryIds' | 'subcategoryIds'>): boolean {
     const covers = block.covers ?? [];
     // no chips: the block is just time on the clock, it claims no task
     if (!covers.length) return false;
+    const cats = [session.categoryId, ...(session.categoryIds ?? [])];
+    const subs = [session.subcategoryId, ...(session.subcategoryIds ?? [])];
     return covers.some(c =>
       c.kind === 'task' ? c.id === session.taskId
-        : c.kind === 'subcategory' ? c.id === session.subcategoryId
-          : c.id === session.categoryId);
+        : c.kind === 'subcategory' ? subs.includes(c.id)
+          : cats.includes(c.id));
   }
 
   /** the next block (in the order of the routine, wrapping) that covers the task;  */
