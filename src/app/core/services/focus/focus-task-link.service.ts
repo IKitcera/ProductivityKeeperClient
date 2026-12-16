@@ -1,7 +1,7 @@
 import {computed, effect, inject, Injectable, untracked} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {FocusEngineService} from './focus-engine.service';
-import {FocusBlock, FocusRun, isRestLabel, NamedRoutine} from './focus.models';
+import {FocusBlock, FocusRun, NamedRoutine} from './focus.models';
 import {TaskSession, TaskSessionService} from '../task-session.service';
 
 /** what the focus routine says about the running task */
@@ -16,8 +16,8 @@ export type LinkState =
  *  - when a block that covers the task starts again, a task that FOCUS paused resumes (one you paused by hand stays paused);
  *  - starting a task while focus is somewhere else jumps focus to the next block that covers it.
  *
- * A block covers a task when it is mapped to that task, its subcategory or its category; an unmapped block
- * covers everything except rests (it is just "work").
+ * A block covers a task only when it is EXPLICITLY mapped to that task, its subcategory or its category;
+ * a block with no chips is just routine time and never claims (or pauses) anything on its own.
  * A manual resume sticks until the next focus switch.
  */
 @Injectable({providedIn: 'root'})
@@ -103,14 +103,15 @@ export class FocusTaskLinkService {
 
   covers(block: FocusBlock, session: Pick<TaskSession, 'taskId' | 'categoryId' | 'subcategoryId'>): boolean {
     const covers = block.covers ?? [];
-    if (!covers.length) return !isRestLabel(block.label);
+    // no chips: the block is just time on the clock, it claims no task
+    if (!covers.length) return false;
     return covers.some(c =>
       c.kind === 'task' ? c.id === session.taskId
         : c.kind === 'subcategory' ? c.id === session.subcategoryId
           : c.id === session.categoryId);
   }
 
-  /** the next block (in the order of the routine, wrapping) that covers the task; most specific mapping first */
+  /** the next block (in the order of the routine, wrapping) that covers the task;  */
   private nextCovering(run: FocusRun, routine: NamedRoutine, session: TaskSession): number | null {
     const n = routine.blocks.length;
     const from = routine.blocks.findIndex(b => b.id === run.blockId);
