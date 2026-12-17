@@ -26,6 +26,7 @@ import {
 
 const POLL_MS = 20_000;
 const STATS_MS = 5 * 60_000;
+const PIPER_VOICE = 'uk_UA-ukrainian_tts-medium';
 const REST_RE = {test: isRestLabel};
 
 /** a block as the run needs it: from the routine, or an inserted ad-hoc one */
@@ -168,6 +169,7 @@ export class FocusEngineService implements OnDestroy {
     this.pull();
     this.loadStats();
     this.tick();
+    globalThis.setTimeout(() => void this.prepareVoice(), 5000);
   }
 
   ngOnDestroy() {
@@ -601,12 +603,47 @@ export class FocusEngineService implements OnDestroy {
 
   /** spoken one-minute warning; localStorage `keeper.voiceWarn` = 'off' disables it */
   private speakWarning(): void {
-    if (localStorage.getItem('keeper.voiceWarn') === 'off' || !('speechSynthesis' in window)) return;
-    const u = new SpeechSynthesisUtterance('Залишилась хвилина');
+    if (localStorage.getItem('keeper.voiceWarn') === 'off') return;
+    const next = this.nextLabel();
+    const text = next ? `Залишилась хвилина до ${genitive(next)}` : 'Залишилась хвилина';
+    const voice = this.ukVoice();
+    if (!voice) {
+      void this.speakWithPiper(text);
+      return;
+    }
+    const u = new SpeechSynthesisUtterance(text);
     u.lang = 'uk-UA';
-    const voice = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith('uk'));
-    if (voice) u.voice = voice;
+    u.voice = voice;
     speechSynthesis.speak(u);
+  }
+
+  private ukVoice(): SpeechSynthesisVoice | undefined {
+    return 'speechSynthesis' in window
+      ? speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith('uk')) : undefined;
+  }
+
+  /** no Ukrainian voice in the browser: synthesize it locally with Piper (the model is cached in the browser) */
+  private async speakWithPiper(text: string): Promise<void> {
+    try {
+      const tts = await import('@mintplex-labs/piper-tts-web');
+      const url = URL.createObjectURL(await tts.predict({text, voiceId: PIPER_VOICE}));
+      const audio = new Audio(url);
+      audio.onended = () => URL.revokeObjectURL(url);
+      await audio.play();
+    } catch (e) {
+      console.warn('voice warning failed', e);
+    }
+  }
+
+  /** download the Piper voice ahead of time (~77 MB, once), so the warning is not late */
+  private async prepareVoice(): Promise<void> {
+    if (localStorage.getItem('keeper.voiceWarn') === 'off' || this.ukVoice()) return;
+    try {
+      const tts = await import('@mintplex-labs/piper-tts-web');
+      if (!(await tts.stored()).includes(PIPER_VOICE)) await tts.download(PIPER_VOICE);
+    } catch (e) {
+      console.warn('voice download failed', e);
+    }
   }
 
   private warnKey(r: FocusRun): string {
@@ -783,6 +820,24 @@ interface DesktopBridge {
   postMessage(message: unknown): void;
   addEventListener(type: 'message', listener: (e: MessageEvent) => void): void;
   removeEventListener(type: 'message', listener: (e: MessageEvent) => void): void;
+}
+
+/** rough genitive of the first word ("Проекти з Клодом" → "проектів з Клодом", "Робота" → "роботи"); other words stay as is */
+function genitive(label: string): string {
+  const [first, ...rest] = label.trim().split(/\s+/);
+  let w = first;
+  if (/^[А-ЯІЇЄҐ][а-яіїєґ'’]+$/.test(w)) w = w[0].toLowerCase() + w.slice(1);
+  if (/[а-яіїєґ]/.test(w)) {
+    if (/ння$/.test(w)) { /* навчання, читання: same in genitive */ }
+    else if (/нок$/.test(w)) w = w.slice(0, -2) + 'ку'; // відпочинок → відпочинку
+    else if (/[сцз]ька$/.test(w)) w = w.slice(0, -1) + 'ої';
+    else if (/ія$/.test(w)) w = w.slice(0, -2) + 'ії';
+    else if (/[жчшщ]а$/.test(w)) w = w.slice(0, -1) + 'і';
+    else if (/а$/.test(w)) w = w.slice(0, -1) + 'и';
+    else if (/[бвгґджзклмнпрстфхцчшщ]я$/.test(w)) w = w.slice(0, -1) + 'і';
+    else if (/[бвгґджзклмнпрстфхцчшщ]и$/.test(w)) w = w.slice(0, -1) + 'ів';
+  }
+  return [w, ...rest].join(' ');
 }
 
 function loadRun(): FocusRun | null {

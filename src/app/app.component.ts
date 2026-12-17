@@ -1,5 +1,6 @@
 import {FocusTaskLinkService} from './core/services/focus/focus-task-link.service';
-import {Component, Inject, isDevMode, ViewChild, DOCUMENT, OnDestroy} from '@angular/core';
+import {Component, Inject, isDevMode, NgZone, ViewChild, DOCUMENT, OnDestroy} from '@angular/core';
+import {Router} from '@angular/router';
 import {SwUpdate} from "@angular/service-worker";
 import {AuthService} from "./core/services/authServices";
 import {TaskListComponent} from "./main/task-list/task-list.component";
@@ -47,7 +48,10 @@ export class AppComponent implements OnDestroy {
     _timerRun: TimerRunService, // created eagerly: keeps a running timer ticking on every page
     _focus: FocusEngineService, // same for the focus routine timer: switches and sounds on every page
     _focusLink: FocusTaskLinkService, // focus pauses / resumes the task stopwatch on every page
+    private ngRouter: Router,
+    private zone: NgZone,
   ) {
+    window.addEventListener('message', this.onParentNavigate);
     console.log(isDevMode())
     const existingTheme = storageService.retrieveProp<Theme>(
       StorageConstants.selectedTheme,
@@ -77,7 +81,15 @@ export class AppComponent implements OnDestroy {
     }
   }
 
+  /** the haven portal asks Keeper to show a page (its focus chip opens Focus, not the tasks page) */
+  private onParentNavigate = (e: MessageEvent) => {
+    const path = e.data?.keeperNav;
+    if (e.source !== window.parent || window.parent === window || typeof path !== 'string' || !path.startsWith('/')) return;
+    this.zone.run(() => this.ngRouter.navigateByUrl(path));
+  };
+
   ngOnDestroy() {
+    window.removeEventListener('message', this.onParentNavigate);
     clearInterval(this.swPoll);
   }
 
