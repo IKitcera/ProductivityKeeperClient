@@ -3,6 +3,8 @@ import {toSignal} from '@angular/core/rxjs-interop';
 import {FocusEngineService} from './focus-engine.service';
 import {FocusBlock, FocusRun, NamedRoutine} from './focus.models';
 import {TaskSession, TaskSessionService} from '../task-session.service';
+import {TaskService} from '../taskService';
+import {first} from 'rxjs';
 
 /** what the focus routine says about the running task */
 export type LinkState =
@@ -24,6 +26,8 @@ export type LinkState =
 export class FocusTaskLinkService {
   private readonly engine = inject(FocusEngineService);
   private readonly sessions = inject(TaskSessionService);
+  private readonly tasks = inject(TaskService);
+  private lookedUp: number | null = null;
   private readonly session = toSignal(this.sessions.session$, {initialValue: this.sessions.session});
 
   /** for the UI: how the running task relates to focus right now */
@@ -32,6 +36,14 @@ export class FocusTaskLinkService {
   private lastSig = '';
 
   constructor() {
+    // a session saved by an older version (or started elsewhere) does not know every category its task lives in:
+    // look the task up once, so a block that covers any of them matches
+    effect(() => {
+      const s = this.session();
+      if (!s || s.categoryIds?.length || this.lookedUp === s.taskId) return;
+      this.lookedUp = s.taskId;
+      untracked(() => this.learnPlaces(s.taskId));
+    });
     effect(() => {
       const run = this.engine.run();
       const routine = this.engine.routine();
@@ -72,6 +84,24 @@ export class FocusTaskLinkService {
 
   // ---------------------------------------------------------------------------
 
+  private learnPlaces(taskId: number): void {
+    this.tasks.getUnit().pipe(first()).subscribe({
+      next: unit => {
+        for (const c of unit?.categories ?? []) {
+          for (const sub of c.subcategories ?? []) {
+            const task = sub.tasks?.find(t => t.id === taskId);
+            if (task) {
+              this.sessions.locate(task, {categoryId: c.id, subcategoryId: sub.id});
+              return;
+            }
+          }
+        }
+      },
+      error: () => { this.lookedUp = null; },   // offline: try again on the next change
+    });
+  }
+
+
   private sync(run: FocusRun | null, routine: NamedRoutine, session: TaskSession | null): void {
     if (!session) {
       this.lastSig = '';
@@ -80,13 +110,18 @@ export class FocusTaskLinkService {
     const state = this.stateOf(run, routine, session);
     const sig = state === 'off' || !run ? 'off' : `${state}:${run.runId}:${run.seq}:${run.startedAt ? 1 : 0}`;
     if (sig === this.lastSig) return;
+    const prev = this.lastSig;
     this.lastSig = sig;
+
+    // the user pressed play on a paused focus (same block, same run): that is "I'm back to work",
+    // so the task carries on even if it was paused by hand
+    const focusResumed = !!run && prev === `away:${run.runId}:${run.seq}:0` && !!run.startedAt;
 
     if (state === 'away' && session.runningSince != null) {
       // backdate to when focus actually moved (a catch-up after sleep notices late)
       this.sessions.pause({at: run?.startedAt ?? run?.updatedAt, byFocus: true});
-    } else if (state === 'work' && session.runningSince == null && session.pausedByFocus) {
-      this.sessions.resume({at: run?.startedAt ?? undefined});
+    } else if (state === 'work' && session.runningSince == null && (session.pausedByFocus || focusResumed)) {
+      this.sessions.resume({at: focusResumed ? undefined : run?.startedAt ?? undefined});
     }
   }
 

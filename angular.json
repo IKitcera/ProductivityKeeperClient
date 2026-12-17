@@ -17,6 +17,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
+            "externalDependencies": ["fs", "path"],
             "outputPath": {
               "base": "dist/productivity-keeper-client"
             },
