@@ -3,6 +3,7 @@ import {Subject} from 'rxjs';
 import {ToastrService} from 'ngx-toastr';
 import {clearInterval, setInterval} from 'worker-timers';
 import {TimerService} from './timerService';
+import {FocusTaskLinkService} from './focus/focus-task-link.service';
 import {TaskSessionService} from './task-session.service';
 import {Timer} from '../models/timer.model';
 
@@ -43,7 +44,8 @@ export class TimerRunService implements OnDestroy {
   constructor(private timerService: TimerService,
               private sessions: TaskSessionService,
               private toastr: ToastrService,
-              private zone: NgZone) {
+              private zone: NgZone,
+              private focusLink: FocusTaskLinkService) {
     window.addEventListener('message', this.onMessage);
     if (this.run?.startedAt) {
       this.goalToastShown = this.seconds() >= this.run.goal;
@@ -164,8 +166,18 @@ export class TimerRunService implements OnDestroy {
     if (e.source !== window.parent) return;
     const c = e.data?.keeperTimer;
     if (c === 'toggle') this.zone.run(() => this.toggle());
-    else if (c === 'session-toggle') this.zone.run(() => this.sessions.isRunning ? this.sessions.pause() : this.sessions.resume());
+    else if (c === 'session-toggle') this.zone.run(() => this.sessionToggle());
   };
+
+  /** play/pause of the task from outside (haven chip): playing it also moves focus to a block that covers it */
+  private sessionToggle(): void {
+    if (this.sessions.isRunning) {
+      this.sessions.pause();
+      return;
+    }
+    this.sessions.resume();
+    this.focusLink.taskStarted();
+  }
 
   private load(): TimerRun | null {
     try {

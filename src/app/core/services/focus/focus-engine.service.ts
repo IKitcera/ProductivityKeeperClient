@@ -420,7 +420,7 @@ export class FocusEngineService implements OnDestroy {
     const key = this.warnKey(r);
     if (rem > 0 && rem <= this.routine().warnSeconds && this.warnedKey !== key) {
       this.warnedKey = key;
-      this.sound.warning();
+      if (r.plannedSeconds >= 60) this.speakWarning();
     }
 
     // catch up: after sleep several blocks may have ended; walk them at the moments they ended
@@ -597,6 +597,16 @@ export class FocusEngineService implements OnDestroy {
     if (this.routine().mode === 'fixed' && r.index !== -1 && r.endsAt) return Math.min(r.endsAt, now);
     if (r.startedAt) return Math.min(now, r.startedAt + (r.plannedSeconds - r.base) * 1000);
     return now;
+  }
+
+  /** spoken one-minute warning; localStorage `keeper.voiceWarn` = 'off' disables it */
+  private speakWarning(): void {
+    if (localStorage.getItem('keeper.voiceWarn') === 'off' || !('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance('Залишилась хвилина');
+    u.lang = 'uk-UA';
+    const voice = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith('uk'));
+    if (voice) u.voice = voice;
+    speechSynthesis.speak(u);
   }
 
   private warnKey(r: FocusRun): string {

@@ -4,6 +4,7 @@ import {merge} from 'rxjs';
 import {NavigationEnd, Router, RouterLink} from '@angular/router';
 import {filter, map} from 'rxjs/operators';
 import {FocusEngineService} from '../../core/services/focus/focus-engine.service';
+import {FocusTaskLinkService} from '../../core/services/focus/focus-task-link.service';
 import {FOCUS_PATH, formatClock} from '../../core/services/focus/focus.models';
 import {TimerRunService} from '../../core/services/timer-run.service';
 import {TaskSessionService} from '../../core/services/task-session.service';
@@ -162,6 +163,7 @@ export class FocusPillComponent {
   private readonly router = inject(Router);
   private readonly timerRun = inject(TimerRunService);
   private readonly sessions = inject(TaskSessionService);
+  private readonly focusLink = inject(FocusTaskLinkService);
   /** bumps on every timer / session change; the focus engine's clock ticks the rest */
   private readonly changes = toSignal(merge(this.timerRun.changed$, this.sessions.session$));
 
@@ -195,7 +197,10 @@ export class FocusPillComponent {
   toggle(kind: 'timer' | 'session') {
     if (kind === 'timer') this.timerRun.toggle();
     else if (this.sessions.isRunning) this.sessions.pause();
-    else this.sessions.resume();
+    else {
+      this.sessions.resume();
+      this.focusLink.taskStarted();
+    }
   }
 
   readonly onFocusPage = toSignal(

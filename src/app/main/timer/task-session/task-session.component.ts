@@ -1,6 +1,7 @@
 import {Component, EventEmitter, Input, OnDestroy, Output} from '@angular/core';
 import {map, Subscription} from "rxjs";
 import {TaskSessionService} from "../../../core/services/task-session.service";
+import {FocusTaskLinkService} from "../../../core/services/focus/focus-task-link.service";
 
 /**
  * Stopwatch for the task currently being worked on. Shown as a card under the
@@ -24,7 +25,7 @@ export class TaskSessionComponent implements OnDestroy {
   private tickId: any;
   private readonly activeSub: Subscription;
 
-  constructor(public sessions: TaskSessionService) {
+  constructor(public sessions: TaskSessionService, private focusLink: FocusTaskLinkService) {
     this.activeSub = this.session$.pipe(
       map(s => !!s)
     ).subscribe(active => active ? this.startTicking() : this.stopTicking());
@@ -41,7 +42,12 @@ export class TaskSessionComponent implements OnDestroy {
   }
 
   toggle(): void {
-    this.sessions.isRunning ? this.sessions.pause() : this.sessions.resume();
+    if (this.sessions.isRunning) {
+      this.sessions.pause();
+    } else {
+      this.sessions.resume();
+      this.focusLink.taskStarted();
+    }
   }
 
   stop(): void {
