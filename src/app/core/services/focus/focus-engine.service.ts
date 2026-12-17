@@ -27,6 +27,7 @@ import {
 const POLL_MS = 20_000;
 const STATS_MS = 5 * 60_000;
 const PIPER_VOICE = 'uk_UA-ukrainian_tts-medium';
+const ORT_WASM = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
 const REST_RE = {test: isRestLabel};
 
 /** a block as the run needs it: from the routine, or an inserted ad-hoc one */
@@ -626,7 +627,11 @@ export class FocusEngineService implements OnDestroy {
   private async speakWithPiper(text: string): Promise<void> {
     try {
       const tts = await import('@mintplex-labs/piper-tts-web');
-      const url = URL.createObjectURL(await tts.predict({text, voiceId: PIPER_VOICE}));
+      const session = await tts.TtsSession.create({
+        voiceId: PIPER_VOICE,
+        wasmPaths: {...tts.TtsSession.WASM_LOCATIONS, onnxWasm: ORT_WASM}, // the default points at ort 1.18, we ship 1.31
+      });
+      const url = URL.createObjectURL(await session.predict(text));
       const audio = new Audio(url);
       audio.onended = () => URL.revokeObjectURL(url);
       await audio.play();
